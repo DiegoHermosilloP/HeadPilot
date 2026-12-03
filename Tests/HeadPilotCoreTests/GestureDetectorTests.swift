@@ -73,6 +73,16 @@ final class GestureDetectorTests: XCTestCase {
         XCTAssertEqual(g, [.nod])
     }
 
+    func testUpFirstNod() {
+        let g = Motion.run([
+            Motion.still(0.5),
+            S(duration: 0.12, pitch: 2.5),    // chin up first
+            S(duration: 0.12, pitch: -2.5),   // and back down
+            Motion.still(0.5),
+        ])
+        XCTAssertEqual(g, [.nod])
+    }
+
     func testDoubleNod() {
         let nod: [S] = [S(duration: 0.12, pitch: -2.5), S(duration: 0.12, pitch: 2.5)]
         let g = Motion.run([Motion.still(0.5)] + nod + [Motion.still(0.3)] + nod + [Motion.still(0.5)])
@@ -101,6 +111,11 @@ final class GestureDetectorTests: XCTestCase {
             Motion.still(0.5),
         ], detector: GestureDetector(config: c))
         XCTAssertEqual(g, [.nod])
+    }
+
+    func testLookingUpAndStayingIsNotANod() {
+        let g = Motion.run([Motion.still(0.5), S(duration: 0.12, pitch: 2.5), Motion.still(1.0)])
+        XCTAssertEqual(g, [])
     }
 
     func testLookingDownAndStayingIsNotANod() {

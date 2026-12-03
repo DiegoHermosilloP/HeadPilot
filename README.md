@@ -4,9 +4,10 @@ Control your Mac with head movements from your AirPods: flick your head to jump 
 
 | Gesture | Action |
 |---|---|
-| Quick head turn left / right | Focus the display (or window) on that side |
-| Nod (down and back up) | Left click, two nods = double click |
+| Quick head turn left / right | Focus the next window on that side, then the next display / Space |
+| Nod (down-and-up or up-and-down) | Left click, two nods = double click |
 | Tilt ear toward shoulder and back | Right click |
+| **Head Pointer mode** (⌃⌥M): turn / look up-down | Move the mouse cursor (⌃⌥C to recalibrate) |
 | ⌃⌥P | Pause / resume |
 
 Clicking is **off by default**. Turn it on from the menu bar icon.
@@ -29,14 +30,26 @@ The app appears in the menu bar (no Dock icon). On first launch:
 2. Turn on HeadPilot in **System Settings → Privacy & Security → Accessibility**. This lets it switch windows and click.
 3. The **Live Monitor** window opens and shows your head angles in real time, so you can check gestures register.
 
-> Ad-hoc signed builds get a new signature every build, so macOS may ask for Accessibility again after rebuilding. To avoid that, sign with your own certificate: `SIGN_IDENTITY="Apple Development: …" scripts/build-app.sh`.
+> The build script signs with your first "Apple Development" certificate if you have one, so macOS keeps the Accessibility permission across rebuilds. Without one it signs ad-hoc, and macOS may ask again after each rebuild. You can choose a certificate with `SIGN_IDENTITY=… scripts/build-app.sh`.
 
 ## Tuning
 
-- **Sensitivity** (Low / Medium / High) scales how fast and how far you need to move.
+- **Sensitivity**: a 0–100 slider (Less ↔ More) with Low (30), Medium (60) and High (80) presets. From 80 to 100 it eases down to the gentlest movements in a real recording: at 100, flicks of about 0.5 rad/s and 3° count. The monitor shows the current thresholds.
+- **Record Motion for Tuning** (⌃⌥R) saves every motion reading to `~/Library/Logs/HeadPilot-recording.csv`. While recording, gestures are shown but not acted on. To replay a recording through the detector at several sensitivity levels:
+
+  ```bash
+  HEADPILOT_RECORDING=~/Library/Logs/HeadPilot-recording.csv swift test --filter RecordingReplay
+  ```
 - **Clicks need a still head first**: nods and tilts only count if your head was still just before. This filters out the nodding people do while talking. Turn it off if it makes clicking too hard.
 - **Reverse Turn / Nod / Tilt**: if a gesture goes the wrong way on your AirPods model, flip that axis.
-- **Switch Between**: *Auto* switches displays when you have more than one, otherwise windows.
+- **Switch Between**: *Auto* treats everything as one left-to-right row. A flick moves to the next window on this display (ordered by position; stacked, same-size windows get a fixed order). From the right-most window, another right flick goes to the display on the right (focusing its left-most window). If there is none, it goes to the next Space or full-screen app (like ⌃→). Left works the same way in reverse. Only real windows count, so helper windows such as Chrome's full-screen tab strip are ignored.
+- **Head Pointer** comes in two styles:
+  - *Look to point* (default): turning the pointer on shows a target in the middle of the screen. Look at it and nod (or press Space) to set your neutral position. After that, the cursor goes where your head points. *Turn to edge* and *Tilt to edge* set how far you need to move to reach the side or top/bottom of the screen. The AirPods' sense of "straight ahead" drifts slowly, so recalibrate with ⌃⌥C when the center feels off.
+  - *Move like a mouse*: the cursor moves while your head moves and stops when you stop. *Speed* and *Ignore below* (a dead zone) tune it. No calibration is needed and drift doesn't matter.
+  - The pointer turns itself off as soon as you use a real mouse or trackpad (more than a small bump, a click or a scroll). HeadPilot tags its own synthetic events so they don't count. You can turn this off in the Live Monitor.
+  - Flick switching pauses while the pointer is on. Nods click where the cursor was when the nod began.
+
+A diagnostic log is written to `~/Library/Logs/HeadPilot.log` (cleared on each launch).
 
 ## How it works
 
@@ -61,7 +74,6 @@ Gesture detection is tested against synthetic motion streams, covering flicks, s
 
 ## Ideas / next steps
 
-- Head-pointer mode: steer the cursor with head angle
 - Hold-tilt to drag
 - Head shake to cancel / Escape
 - Per-person gesture calibration (record a few samples, fit thresholds)

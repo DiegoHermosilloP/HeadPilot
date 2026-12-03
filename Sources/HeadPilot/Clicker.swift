@@ -8,8 +8,8 @@ final class Clicker {
     private var clickCount = 0
 
     @discardableResult
-    func leftClick() -> String {
-        let loc = cursor()
+    func leftClick(at point: CGPoint? = nil) -> String {
+        let loc = point ?? cursor()
         let now = ProcessInfo.processInfo.systemUptime
         let close = hypot(loc.x - lastClickLocation.x, loc.y - lastClickLocation.y) < 6
         if close && now - lastClickTime <= NSEvent.doubleClickInterval {
@@ -28,8 +28,8 @@ final class Clicker {
     }
 
     @discardableResult
-    func rightClick() -> String {
-        post(.rightMouseDown, .rightMouseUp, button: .right, at: cursor(), count: 1)
+    func rightClick(at point: CGPoint? = nil) -> String {
+        post(.rightMouseDown, .rightMouseUp, button: .right, at: point ?? cursor(), count: 1)
         return "Right click"
     }
 
@@ -40,6 +40,7 @@ final class Clicker {
         for type in [down, up] {
             guard let e = CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: p, mouseButton: button) else { continue }
             e.setIntegerValueField(.mouseEventClickState, value: Int64(count))
+            e.setIntegerValueField(.eventSourceUserData, value: syntheticEventTag)
             e.post(tap: .cghidEventTap)
         }
     }

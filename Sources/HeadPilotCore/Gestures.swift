@@ -29,13 +29,25 @@ public enum Gesture: String, Equatable, CaseIterable {
 public enum Sensitivity: String, CaseIterable {
     case low, medium, high
 
-    /// Multiplier applied to speed and angle thresholds. Higher sensitivity → lower thresholds.
-    var scale: Double {
+    /// Where this preset sits on the 0–100 sensitivity slider.
+    public var level: Double {
         switch self {
-        case .low: return 1.3
-        case .medium: return 1.0
-        case .high: return 0.75
+        case .low: return 30
+        case .medium: return 60
+        case .high: return 80
         }
+    }
+
+    /// The preset at exactly this slider level, if any.
+    public static func matching(level: Double) -> Sensitivity? {
+        allCases.first { abs($0.level - level) < 0.5 }
+    }
+
+    /// Multiplier applied to the default thresholds for levels 0–80.
+    /// 0 → 1.6× (hardest to trigger), 30 → 1.3× (low), 60 → 1.0× (medium), 80 → 0.8× (high).
+    /// Above 80, `GestureConfig.forLevel` eases toward `GestureConfig.gentlest` instead.
+    public static func scale(forLevel level: Double) -> Double {
+        1.6 - min(max(level, 0), 80) / 100
     }
 }
 
@@ -57,7 +69,7 @@ public struct GestureConfig: Equatable {
     // Tilt (roll)
     public var tiltRate = 1.5
     public var tiltMinAngle = deg(10)
-    public var tiltMaxDuration = 0.4
+    public var tiltMaxDuration = 0.6
     public var tiltReturnWindow = 0.7
 
     /// Click gestures (nod, tilt) only count if the head was still just before them.
@@ -79,8 +91,35 @@ public struct GestureConfig: Equatable {
     public init() {}
 
     public static func preset(_ s: Sensitivity) -> GestureConfig {
+        forLevel(s.level)
+    }
+
+    /// The most sensitive setting (level 100), based on a recording of deliberately gentle
+    /// flicks (0.55–1 rad/s, 4–9°), up-first nods (~0.6 rad/s, 5–8°) and tilts (0.6–1.2 rad/s, 8–18°).
+    public static let gentlest: GestureConfig = {
         var c = GestureConfig()
-        let k = s.scale
+        c.flickRate = 0.5; c.flickMinAngle = deg(2.5)
+        c.nodRate = 0.45; c.nodMinAngle = deg(2.5)
+        c.tiltRate = 0.45; c.tiltMinAngle = deg(4)
+        return c
+    }()
+
+    /// Config for any sensitivity level from 0 (least sensitive) to 100 (most sensitive).
+    public static func forLevel(_ level: Double) -> GestureConfig {
+        let level = min(max(level, 0), 100)
+        if level > 80 {
+            // Ease geometrically from High (80) to the recorded gentlest movements (100).
+            let hi = forLevel(80), lo = gentlest
+            let t = (level - 80) / 20
+            func mix(_ a: Double, _ b: Double) -> Double { pow(a, 1 - t) * pow(b, t) }
+            var c = hi
+            c.flickRate = mix(hi.flickRate, lo.flickRate); c.flickMinAngle = mix(hi.flickMinAngle, lo.flickMinAngle)
+            c.nodRate = mix(hi.nodRate, lo.nodRate); c.nodMinAngle = mix(hi.nodMinAngle, lo.nodMinAngle)
+            c.tiltRate = mix(hi.tiltRate, lo.tiltRate); c.tiltMinAngle = mix(hi.tiltMinAngle, lo.tiltMinAngle)
+            return c
+        }
+        var c = GestureConfig()
+        let k = Sensitivity.scale(forLevel: level)
         c.flickRate *= k; c.flickMinAngle *= k
         c.nodRate *= k; c.nodMinAngle *= k
         c.tiltRate *= k; c.tiltMinAngle *= k
@@ -178,6 +217,10 @@ public final class GestureDetector {
     private var rollStrokeGated = false
 
     private struct Pending { let stroke: Stroke }
+
+    /// When the movement behind the most recent gesture began (same clock as `MotionSample.time`).
+    /// Lets head-pointer mode click where the cursor was *before* the nod moved it.
+    public private(set) var lastGestureStart: TimeInterval = 0
     private var pendingNod: Pending?
     private var pendingTilt: Pending?
 
@@ -230,17 +273,19 @@ public final class GestureDetector {
         if let st = yawStroke, st.start >= yawCooldownUntil {
             // Positive yaw rate = turning left (counter-clockwise seen from above).
             result = st.direction > 0 ? .flickLeft : .flickRight
+            lastGestureStart = st.start
             yawCooldownUntil = st.end + config.flickCooldown
             // A head turn shouldn't also leave a half-finished click behind.
             pendingNod = nil
             pendingTilt = nil
         }
 
-        // --- Nod (pitch): fast stroke down, then head returns near where it started ---
+        // --- Nod (pitch): fast stroke down or up, then head returns near where it started ---
         let (pitchStarted, pitchStroke) = pitch.feed(rate: s.pitchRate, angle: s.pitch, time: t,
                                                      canStart: pitchDominant && t >= pitchCooldownUntil)
         if pitchStarted { pitchStrokeGated = wasStillBeforeMovement }
-        if let st = pitchStroke, st.direction < 0, pitchStrokeGated, pendingNod == nil {
+        // `st.start >= pitchCooldownUntil` skips the return half of a nod that already fired.
+        if let st = pitchStroke, pitchStrokeGated, pendingNod == nil, st.start >= pitchCooldownUntil {
             pendingNod = Pending(stroke: st)
         }
         if let p = pendingNod {
@@ -250,7 +295,7 @@ public final class GestureDetector {
                       returned(current: s.pitch, from: p.stroke) {
                 pendingNod = nil
                 pitchCooldownUntil = t + 0.15
-                if result == nil { result = .nod }
+                if result == nil { result = .nod; lastGestureStart = p.stroke.start }
             }
         }
 
@@ -258,7 +303,7 @@ public final class GestureDetector {
         let (rollStarted, rollStroke) = roll.feed(rate: s.rollRate, angle: s.roll, time: t,
                                                   canStart: rollDominant && t >= rollCooldownUntil)
         if rollStarted { rollStrokeGated = wasStillBeforeMovement }
-        if let st = rollStroke, rollStrokeGated, pendingTilt == nil {
+        if let st = rollStroke, rollStrokeGated, pendingTilt == nil, st.start >= rollCooldownUntil {
             pendingTilt = Pending(stroke: st)
         }
         if let p = pendingTilt {
@@ -269,7 +314,10 @@ public final class GestureDetector {
                 pendingTilt = nil
                 rollCooldownUntil = t + 0.4   // swallow the return stroke
                 // Positive roll rate = right ear moving down toward the right shoulder.
-                if result == nil { result = p.stroke.direction > 0 ? .tiltRight : .tiltLeft }
+                if result == nil {
+                    result = p.stroke.direction > 0 ? .tiltRight : .tiltLeft
+                    lastGestureStart = p.stroke.start
+                }
             }
         }
 

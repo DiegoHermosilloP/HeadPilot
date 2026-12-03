@@ -12,11 +12,22 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/HeadPilot"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
-# Sign with $SIGN_IDENTITY if set (keeps permissions across rebuilds), else ad-hoc.
-codesign --force --sign "${SIGN_IDENTITY:--}" "$APP"
+# Signing: a stable certificate lets macOS keep the Accessibility permission across rebuilds.
+# Uses $SIGN_IDENTITY if set, else the first "Apple Development" certificate, else ad-hoc.
+if [[ -z "${SIGN_IDENTITY:-}" ]]; then
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
+    | awk '/Apple Development/ {print $2; exit}')"
+fi
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+  codesign --force --sign "$SIGN_IDENTITY" "$APP"
+  echo "Signed with certificate $SIGN_IDENTITY"
+else
+  codesign --force --sign - "$APP"
+  echo "Ad-hoc signed (macOS may ask for Accessibility again after each rebuild)"
+fi
 echo "Built $APP"
 
 if [[ "${1:-}" == "--open" ]]; then
-  pkill -x HeadPilot 2>/dev/null || true
+  pkill -x HeadPilot 2>/dev/null && sleep 1 || true
   open "$APP"
 fi
