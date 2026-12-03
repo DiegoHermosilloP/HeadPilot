@@ -23,6 +23,12 @@ final class PointerController {
     /// Screen the look-to-point calibration was done on (CG coordinates).
     var calibratedScreen: CGRect = .zero
 
+    /// Rest on something to lock onto it; nods then click the locked spot.
+    var lock = DwellLock()
+    /// Called with the locked spot when a lock is taken, or nil when it's released.
+    var onLockChange: ((CGPoint?) -> Void)?
+    private var lockShown = false
+
     private var remainder = CGPoint.zero   // sub-pixel movement carried to the next step
     private var history: [(time: TimeInterval, point: CGPoint)] = []
     private var recent: [MotionSample] = []
@@ -30,10 +36,23 @@ final class PointerController {
     var isReady: Bool { style == .relative || absolute.isCalibrated }
 
     func reset() {
+        lock.reset()
+        updateLockIndicator()
         relative.reset()
         absolute.resetSmoothing()
         remainder = .zero
         history.removeAll()
+    }
+
+    /// The locked spot to click for a gesture that started at `time`, if the lock was held then.
+    func lockedTarget(forGestureAt time: TimeInterval) -> CGPoint? {
+        lock.target(forGestureStartingAt: time).map { CGPoint(x: $0.x, y: $0.y) }
+    }
+
+    private func updateLockIndicator() {
+        guard lock.isHeld != lockShown else { return }
+        lockShown = lock.isHeld
+        onLockChange?(lockShown ? lock.locked.map { CGPoint(x: $0.x, y: $0.y) } : nil)
     }
 
     /// Where the cursor was at `time` (motion clock), if we have it.
@@ -62,6 +81,8 @@ final class PointerController {
     func feed(_ s: MotionSample) {
         let here = CGEvent(source: nil)?.location ?? .zero
         history.append((s.time, here))
+        lock.feed(.init(x: here.x, y: here.y), time: s.time)
+        updateLockIndicator()
         if let first = history.first, s.time - first.time > 2 { history.removeFirst() }
 
         switch style {

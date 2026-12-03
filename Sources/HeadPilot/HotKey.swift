@@ -2,7 +2,7 @@ import Carbon
 
 /// System-wide keyboard shortcuts (work while other apps are focused, no extra permission needed).
 final class HotKeys {
-    private var refs: [EventHotKeyRef?] = []
+    private var refs: [UInt32: EventHotKeyRef] = [:]
     private var actions: [UInt32: () -> Void] = [:]
     private var handlerRef: EventHandlerRef?
     private var nextID: UInt32 = 1
@@ -20,7 +20,9 @@ final class HotKeys {
         }, 1, &spec, me, &handlerRef)
     }
 
-    func register(keyCode: Int, modifiers: Int, action: @escaping () -> Void) {
+    /// Returns an ID that can be passed to `unregister`.
+    @discardableResult
+    func register(keyCode: Int, modifiers: Int, action: @escaping () -> Void) -> UInt32 {
         let id = nextID
         nextID += 1
         actions[id] = action
@@ -28,11 +30,17 @@ final class HotKeys {
         RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers),
                             EventHotKeyID(signature: OSType(0x4850_4C54) /* 'HPLT' */, id: id),
                             GetApplicationEventTarget(), 0, &ref)
-        refs.append(ref)
+        if let ref { refs[id] = ref }
+        return id
+    }
+
+    func unregister(_ id: UInt32) {
+        if let ref = refs.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
+        actions[id] = nil
     }
 
     deinit {
-        for case let r? in refs { UnregisterEventHotKey(r) }
+        for r in refs.values { UnregisterEventHotKey(r) }
         if let handlerRef { RemoveEventHandler(handlerRef) }
     }
 }

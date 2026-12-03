@@ -129,6 +129,19 @@ final class GestureDetectorTests: XCTestCase {
         XCTAssertEqual(g, [])
     }
 
+    func testBypassStillnessAllowsNodWhileMoving() {
+        let d = GestureDetector()
+        d.bypassStillness = true
+        let g = Motion.run([
+            Motion.still(0.5),
+            S(duration: 0.6, yaw: 0.6, roll: 0.5),
+            S(duration: 0.12, pitch: -2.5),
+            S(duration: 0.12, pitch: 2.5),
+            Motion.still(0.5),
+        ], detector: d)
+        XCTAssertEqual(g, [.nod])
+    }
+
     func testLookingDownAndStayingIsNotANod() {
         let g = Motion.run([Motion.still(0.5), S(duration: 0.12, pitch: -2.5), Motion.still(1.0)])
         XCTAssertEqual(g, [])

@@ -225,6 +225,10 @@ public final class GestureDetector {
     /// When the movement behind the most recent gesture began (same clock as `MotionSample.time`).
     /// Lets head-pointer mode click where the cursor was *before* the nod moved it.
     public private(set) var lastGestureStart: TimeInterval = 0
+    /// When true, nods and tilts count even if the head wasn't still first.
+    /// Head-pointer mode sets this while the cursor is locked onto a spot (the lock already shows intent).
+    public var bypassStillness = false
+
     /// How far the head turned (radians) for the most recent flick. Lets a big turn mean "skip ahead".
     public private(set) var lastFlickAngle: Double = 0
     private var pendingNod: Pending?
@@ -290,7 +294,7 @@ public final class GestureDetector {
         // --- Nod (pitch): fast stroke down or up, then head returns near where it started ---
         let (pitchStarted, pitchStroke) = pitch.feed(rate: s.pitchRate, angle: s.pitch, time: t,
                                                      canStart: pitchDominant && t >= pitchCooldownUntil)
-        if pitchStarted { pitchStrokeGated = wasStillBeforeMovement }
+        if pitchStarted { pitchStrokeGated = wasStillBeforeMovement || bypassStillness }
         // `st.start >= pitchCooldownUntil` skips the return half of a nod that already fired.
         if let st = pitchStroke, pitchStrokeGated, pendingNod == nil, st.start >= pitchCooldownUntil {
             pendingNod = Pending(stroke: st)
@@ -309,7 +313,7 @@ public final class GestureDetector {
         // --- Tilt (roll): fast stroke to one side, then back ---
         let (rollStarted, rollStroke) = roll.feed(rate: s.rollRate, angle: s.roll, time: t,
                                                   canStart: rollDominant && t >= rollCooldownUntil)
-        if rollStarted { rollStrokeGated = wasStillBeforeMovement }
+        if rollStarted { rollStrokeGated = wasStillBeforeMovement || bypassStillness }
         if let st = rollStroke, rollStrokeGated, pendingTilt == nil, st.start >= rollCooldownUntil {
             pendingTilt = Pending(stroke: st)
         }

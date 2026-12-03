@@ -1,0 +1,239 @@
+import SwiftUI
+
+/// Short explanations shown by the ⓘ buttons. Kept together so the wording is easy to review.
+enum Help {
+    static let sensitivity = """
+        How easily head movements count as gestures. Higher means gentler movements are enough.
+
+        If gestures don't register, move it up. If looking around triggers things by accident, move it down. It applies to flicks, nods and tilts.
+        """
+    static let bigTurn = """
+        A normal flick moves one window to the side. A bigger head turn skips the remaining windows on this screen and goes straight to the next display or Space.
+
+        Test & Tune shows the angle of every flick, so you can set this between your small and big turns.
+        """
+    static let switchMode = """
+        Auto: the next window on this screen, then the next display, then the next Space or full-screen app.
+
+        Displays only: jumps between monitors.
+        Windows, then Spaces: ignores other displays.
+        Spaces only: like pressing ⌃← / ⌃→.
+        """
+    static let stillness = """
+        A nod or tilt only counts if your head was still for a moment just before it.
+
+        This stops the nodding you do while talking or listening from clicking things. Turn it off if clicks feel hard to trigger.
+        """
+    static let pointerStyle = """
+        Look to point: the cursor goes where your head points. You set the center by looking at a target. Best for precise, hands-free use.
+
+        Move like a mouse: the cursor moves while your head moves and stops when you stop. No calibration needed.
+        """
+    static let dwellLock = """
+        Rest the cursor on something for a moment and a ring locks onto it. A nod then clicks that spot, even if your head drifted a little or the nod moved the cursor.
+
+        Nods made while you're steering, without resting first, are ignored, so you don't click by accident.
+        """
+    static let stopOnMouse = """
+        Grabbing the mouse or trackpad turns the head pointer off, so the two don't fight. Small bumps are ignored.
+        """
+    static let toEdge = """
+        How far you turn (or tilt) your head from the center to reach the edge of the screen. Smaller means less head movement, but less precision.
+        """
+    static let smoothing = """
+        Smooths out small shakes in your head movement. More smoothing gives a steadier cursor that follows a little later.
+        """
+    static let deadZone = """
+        Head movements slower than this don't move the cursor, so it stays put while you hold still.
+        """
+    static let wiggleRoom = """
+        How far the cursor can drift from a locked spot and still click it. Moving further releases the lock.
+        """
+    static let reverse = """
+        Flip a direction if it's backwards for you, e.g. turning right moves you left. This can differ between AirPods models.
+        """
+    static let recording = """
+        Saves every head-motion reading while you make some movements, for tuning sensitivity to how you move. While recording, gestures are shown but nothing is switched or clicked.
+        """
+}
+
+/// A small ⓘ button that shows an explanation in a popover.
+struct InfoButton: View {
+    let title: String
+    let text: String
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown.toggle() } label: {
+            Image(systemName: "info.circle")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.muted)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("What's this?")
+        .accessibilityLabel("About \(title)")
+        .popover(isPresented: $shown, arrowEdge: .trailing) {
+            VStack(alignment: .leading, spacing: 10) {
+                Eyebrow(text: title, mark: true)
+                Text(text)
+                    .font(Theme.body)
+                    .foregroundStyle(Theme.text)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(20)
+            .frame(width: 320, alignment: .leading)
+            .background(Theme.paper)
+            .environment(\.colorScheme, .light)
+        }
+    }
+}
+
+/// Title (+ⓘ) with an optional description underneath.
+struct RowLabel: View {
+    let title: String
+    var subtitle: String? = nil
+    var info: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Text(title).font(.system(size: 14)).foregroundStyle(Theme.text)
+                if let info { InfoButton(title: title, text: info) }
+            }
+            if let subtitle {
+                Text(subtitle).font(Theme.small).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// One settings line: label on the left, control on the right, hairline underneath.
+struct Row<Control: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    var info: String? = nil
+    @ViewBuilder let control: () -> Control
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 24) {
+                RowLabel(title: title, subtitle: subtitle, info: info)
+                Spacer(minLength: 12)
+                control()
+            }
+            .padding(.vertical, 13)
+            Rectangle().fill(Theme.hairline).frame(height: 1)
+        }
+    }
+}
+
+/// A titled block of rows: small tracked label, a rule, then the rows.
+struct SettingsGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Eyebrow(text: title, mark: false).padding(.bottom, 10)
+            Rectangle().fill(Theme.ink.opacity(0.5)).frame(height: 1)
+            content()
+        }
+        .padding(.top, 34)
+    }
+}
+
+/// "Show advanced ↓" disclosure in the same link style.
+struct AdvancedDisclosure<Content: View>: View {
+    var title = "Advanced"
+    @State private var open = false
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ArrowLink(title: open ? "Hide \(title.lowercased())" : "Show \(title.lowercased())",
+                      arrow: open ? "↑" : "↓") {
+                withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
+            }
+            .padding(.top, 30)
+            if open {
+                VStack(alignment: .leading, spacing: 0) { content() }
+                    .transition(.opacity)
+            }
+        }
+    }
+}
+
+struct SettingToggle: View {
+    let title: String
+    var subtitle: String? = nil
+    var info: String? = nil
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Row(title: title, subtitle: subtitle, info: info) {
+            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).tint(Theme.accent)
+        }
+    }
+}
+
+struct SettingSlider: View {
+    let title: String
+    var subtitle: String? = nil
+    var info: String? = nil
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let format: (Double) -> String
+
+    var body: some View {
+        Row(title: title, subtitle: subtitle, info: info) {
+            HStack(spacing: 12) {
+                Slider(value: $value, in: range).tint(Theme.accent).frame(width: 200)
+                    .accessibilityLabel(title)
+                    .accessibilityValue(format(value))
+                Text(format(value))
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 58, alignment: .trailing)
+            }
+        }
+    }
+}
+
+/// ● status line, with a fix-it link when something's missing.
+struct StatusRow: View {
+    let title: String
+    let ok: Bool
+    let detail: String
+    var fix: (title: String, run: () -> Void)? = nil
+
+    var body: some View {
+        Row(title: title, subtitle: ok ? nil : detail) {
+            if let fix, !ok {
+                ArrowLink(title: fix.title, action: fix.run)
+            } else {
+                HStack(spacing: 8) {
+                    Circle().fill(ok ? Theme.good : Theme.warn).frame(width: 7, height: 7)
+                    Text(ok ? detail : "Needed").font(Theme.small).foregroundStyle(Theme.muted)
+                }
+            }
+        }
+    }
+}
+
+struct ShortcutRow: View {
+    let keys: String
+    let action: String
+
+    var body: some View {
+        Row(title: action) {
+            Text(keys)
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(Theme.ink)
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .overlay(Rectangle().stroke(Theme.ink.opacity(0.35), lineWidth: 1))
+        }
+    }
+}
