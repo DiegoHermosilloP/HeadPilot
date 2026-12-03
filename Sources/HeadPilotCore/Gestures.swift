@@ -57,7 +57,7 @@ public struct GestureConfig: Equatable {
     // Flick (yaw)
     public var flickRate = 2.5                 // rad/s needed to start a flick
     public var flickMinAngle = deg(12)
-    public var flickMaxDuration = 0.35         // a turn slower than this is "looking around", not a flick
+    public var flickMaxDuration = 0.5          // a turn longer than this is "looking around", not a flick
     public var flickCooldown = 0.6             // ignore the head coming back to center
 
     // Nod (pitch)
@@ -187,8 +187,12 @@ struct StrokeTracker {
                 return (false, nil)
             }
             state = .idle
-            guard travelled >= minAngle else { return (false, nil) }
-            return (false, Stroke(direction: dir, angle: travelled, start: start, end: time, startAngle: startAngle))
+            // The speed integral misses the slow start and tail of a movement; the change in
+            // angle catches those, so use whichever is larger.
+            let moved = abs(atan2(sin(angle - startAngle), cos(angle - startAngle)))
+            let total = max(travelled, moved)
+            guard total >= minAngle else { return (false, nil) }
+            return (false, Stroke(direction: dir, angle: total, start: start, end: time, startAngle: startAngle))
         }
     }
 }
@@ -221,6 +225,8 @@ public final class GestureDetector {
     /// When the movement behind the most recent gesture began (same clock as `MotionSample.time`).
     /// Lets head-pointer mode click where the cursor was *before* the nod moved it.
     public private(set) var lastGestureStart: TimeInterval = 0
+    /// How far the head turned (radians) for the most recent flick. Lets a big turn mean "skip ahead".
+    public private(set) var lastFlickAngle: Double = 0
     private var pendingNod: Pending?
     private var pendingTilt: Pending?
 
@@ -274,6 +280,7 @@ public final class GestureDetector {
             // Positive yaw rate = turning left (counter-clockwise seen from above).
             result = st.direction > 0 ? .flickLeft : .flickRight
             lastGestureStart = st.start
+            lastFlickAngle = st.angle
             yawCooldownUntil = st.end + config.flickCooldown
             // A head turn shouldn't also leave a half-finished click behind.
             pendingNod = nil

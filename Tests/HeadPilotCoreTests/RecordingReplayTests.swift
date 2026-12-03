@@ -21,7 +21,10 @@ final class RecordingReplayTests: XCTestCase {
             let d = GestureDetector(config: .forLevel(level))
             var found: [String] = []
             for s in samples {
-                if let g = d.feed(s) { found.append(String(format: "%.1f %@", s.time, g.rawValue)) }
+                if let g = d.feed(s) {
+                    let extra = (g == .flickLeft || g == .flickRight) ? String(format: " %.0f°", d.lastFlickAngle * 180 / .pi) : ""
+                    found.append(String(format: "%.1f %@", s.time, g.rawValue) + extra)
+                }
             }
             print("level \(Int(level)): \(found.count) gestures  \(found.joined(separator: ", "))")
         }

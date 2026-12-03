@@ -21,6 +21,9 @@ final class Settings: ObservableObject {
     @Published var pointerRangeX: Double { didSet { d.set(pointerRangeX, forKey: "pointerRangeX") } }
     @Published var pointerRangeY: Double { didSet { d.set(pointerRangeY, forKey: "pointerRangeY") } }
     @Published var stopPointerOnMouse: Bool { didSet { d.set(stopPointerOnMouse, forKey: "stopPointerOnMouse") } }
+    /// A flick that turns at least this far (degrees) skips the remaining windows on the display.
+    @Published var bigTurnEnabled: Bool { didSet { d.set(bigTurnEnabled, forKey: "bigTurnEnabled") } }
+    @Published var bigTurnAngle: Double { didSet { d.set(bigTurnAngle, forKey: "bigTurnAngle") } }
     @Published var moveCursor: Bool { didSet { d.set(moveCursor, forKey: "moveCursor") } }
     @Published var requireStillness: Bool { didSet { d.set(requireStillness, forKey: "requireStillness") } }
     @Published var invertYaw: Bool { didSet { d.set(invertYaw, forKey: "invertYaw") } }
@@ -44,6 +47,8 @@ final class Settings: ObservableObject {
             "pointerRangeX": 20.0,
             "pointerRangeY": 12.0,
             "stopPointerOnMouse": true,
+            "bigTurnEnabled": true,
+            "bigTurnAngle": 30.0,
             "moveCursor": true,
             "requireStillness": true,
             "invertYaw": false,
@@ -70,6 +75,8 @@ final class Settings: ObservableObject {
         pointerRangeX = d.double(forKey: "pointerRangeX")
         pointerRangeY = d.double(forKey: "pointerRangeY")
         stopPointerOnMouse = d.bool(forKey: "stopPointerOnMouse")
+        bigTurnEnabled = d.bool(forKey: "bigTurnEnabled")
+        bigTurnAngle = d.double(forKey: "bigTurnAngle")
         moveCursor = d.bool(forKey: "moveCursor")
         requireStillness = d.bool(forKey: "requireStillness")
         invertYaw = d.bool(forKey: "invertYaw")

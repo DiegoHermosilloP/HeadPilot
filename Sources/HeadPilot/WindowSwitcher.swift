@@ -35,15 +35,18 @@ final class WindowSwitcher {
     /// Everything is one row, left to right: the windows on this display, then past the edge
     /// the next display (if there is one on that side), then the next Space / full-screen app.
     ///
-    /// - Parameter direction: -1 = left, +1 = right.
+    /// - Parameters:
+    ///   - direction: -1 = left, +1 = right.
+    ///   - skipWindows: a big head turn: jump past the remaining windows on this display
+    ///     straight to the next display / Space.
     /// - Returns: a short description of what happened, for the on-screen feedback.
     @discardableResult
-    func switchFocus(direction: Int, mode: SwitchMode) -> String? {
+    func switchFocus(direction: Int, mode: SwitchMode, skipWindows: Bool = false) -> String? {
         let windows = visibleWindows()
         let current = currentWindow(in: windows)
         let displays = activeDisplays()
 
-        DebugLog.log("switch  dir=\(direction) mode=\(mode.rawValue) displays=\(displays.map { describe($0) })")
+        DebugLog.log("switch  dir=\(direction) skip=\(skipWindows) mode=\(mode.rawValue) displays=\(displays.map { describe($0) })")
         DebugLog.log("        current=\(current.map(describe) ?? "nil")")
         for w in windows.prefix(12) { DebugLog.log("        window \(describe(w))") }
 
@@ -53,10 +56,13 @@ final class WindowSwitcher {
         case .displays:
             return switchDisplay(direction: direction, windows: windows, current: current, displays: displays)
         case .windows:
+            if skipWindows { return switchSpace(direction: direction) }
             return switchWithinDisplay(direction: direction, windows: windows, current: current, displays: displays)
                 ?? switchSpace(direction: direction)
         case .auto:
-            return switchWithinDisplay(direction: direction, windows: windows, current: current, displays: displays)
+            let within = skipWindows ? nil
+                : switchWithinDisplay(direction: direction, windows: windows, current: current, displays: displays)
+            return within
                 ?? switchDisplay(direction: direction, windows: windows, current: current, displays: displays)
                 ?? switchSpace(direction: direction)
         }

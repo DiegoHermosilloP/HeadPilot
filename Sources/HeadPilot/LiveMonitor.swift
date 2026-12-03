@@ -120,6 +120,14 @@ struct LiveMonitorView: View {
             GroupBox("Settings") {
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle("Flick to switch windows/displays", isOn: $settings.switchingEnabled)
+                    Toggle("Big turn skips to the next display / Space", isOn: $settings.bigTurnEnabled)
+                    if settings.bigTurnEnabled {
+                        LabeledSlider(title: "Big turn ≥", value: $settings.bigTurnAngle, range: 12...70,
+                                      format: { String(format: "%.0f°", $0) })
+                        Text("Each flick's angle is shown under Recent gestures, so you can set this between your small and big turns.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Toggle("Nod to click, tilt to right click", isOn: $settings.clickingEnabled)
                     Picker("Switch", selection: $settings.switchMode) {
                         ForEach(SwitchMode.allCases, id: \.self) { Text($0.title).tag($0) }

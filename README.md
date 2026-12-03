@@ -5,6 +5,7 @@ Control your Mac with head movements from your AirPods: flick your head to jump 
 | Gesture | Action |
 |---|---|
 | Quick head turn left / right | Focus the next window on that side, then the next display / Space |
+| Big head turn (≥ 30°, adjustable) | Skip the remaining windows: go straight to the next display / Space |
 | Nod (down-and-up or up-and-down) | Left click, two nods = double click |
 | Tilt ear toward shoulder and back | Right click |
 | **Head Pointer mode** (⌃⌥M): turn / look up-down | Move the mouse cursor (⌃⌥C to recalibrate) |
@@ -42,7 +43,7 @@ The app appears in the menu bar (no Dock icon). On first launch:
   ```
 - **Clicks need a still head first**: nods and tilts only count if your head was still just before. This filters out the nodding people do while talking. Turn it off if it makes clicking too hard.
 - **Reverse Turn / Nod / Tilt**: if a gesture goes the wrong way on your AirPods model, flip that axis.
-- **Switch Between**: *Auto* treats everything as one left-to-right row. A flick moves to the next window on this display (ordered by position; stacked, same-size windows get a fixed order). From the right-most window, another right flick goes to the display on the right (focusing its left-most window). If there is none, it goes to the next Space or full-screen app (like ⌃→). Left works the same way in reverse. Only real windows count, so helper windows such as Chrome's full-screen tab strip are ignored.
+- **Switch Between**: *Auto* treats everything as one left-to-right row. A flick moves to the next window on this display (ordered by position; stacked, same-size windows get a fixed order). From the right-most window, another right flick goes to the display on the right (focusing its left-most window). If there is none, it goes to the next Space or full-screen app (like ⌃→). Left works the same way in reverse. A **big turn** (30° by default, adjustable in the Live Monitor, which also shows each flick's angle) skips the remaining windows and goes straight to the next display or Space. Only real windows count, so helper windows such as Chrome's full-screen tab strip are ignored.
 - **Head Pointer** comes in two styles:
   - *Look to point* (default): turning the pointer on shows a target in the middle of the screen. Look at it and nod (or press Space) to set your neutral position. After that, the cursor goes where your head points. *Turn to edge* and *Tilt to edge* set how far you need to move to reach the side or top/bottom of the screen. The AirPods' sense of "straight ahead" drifts slowly, so recalibrate with ⌃⌥C when the center feels off.
   - *Move like a mouse*: the cursor moves while your head moves and stops when you stop. *Speed* and *Ignore below* (a dead zone) tune it. No calibration is needed and drift doesn't matter.

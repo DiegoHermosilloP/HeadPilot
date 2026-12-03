@@ -128,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
-        DebugLog.log("GESTURE \(g.rawValue)  paused=\(settings.paused) switching=\(settings.switchingEnabled) clicking=\(settings.clickingEnabled) mode=\(settings.switchMode.rawValue) ax=\(live.accessibilityTrusted)")
+        DebugLog.log("GESTURE \(g.rawValue) \(String(format: "%.0f°", detector.lastFlickAngle * 180 / .pi))  paused=\(settings.paused) switching=\(settings.switchingEnabled) clicking=\(settings.clickingEnabled) mode=\(settings.switchMode.rawValue) ax=\(live.accessibilityTrusted)")
         guard !settings.paused else { return }
 
         var text: String?
@@ -137,12 +137,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // In pointer mode a fast turn just moves the cursor far; don't also switch windows.
             guard settings.switchingEnabled, !pointing else { return }
             let dir = g == .flickLeft ? -1 : 1
-            let arrow = dir < 0 ? "◀︎" : "▶︎"
-            if let what = switcher.switchFocus(direction: dir, mode: settings.switchMode) {
-                text = "\(arrow) \(what)"
-            } else {
-                text = "\(arrow) nothing there"
-            }
+            let degrees = detector.lastFlickAngle * 180 / .pi
+            let big = settings.bigTurnEnabled && degrees >= settings.bigTurnAngle
+            let arrow = big ? (dir < 0 ? "⏪" : "⏩") : (dir < 0 ? "◀︎" : "▶︎")
+            let what = switcher.switchFocus(direction: dir, mode: settings.switchMode, skipWindows: big)
+            text = "\(arrow) \(what ?? "nothing there")"
+            live.record(String(format: "%@  (%.0f°%@)", text!, degrees, big ? ", big turn" : ""))
+            if settings.showFeedback { hud.show(text!) }
+            if settings.playSounds { NSSound(named: "Pop")?.play() }
+            return
         case .nod:
             guard settings.clickingEnabled else { return }
             // A nod drags the pointer down and back; click where it was when the nod began.

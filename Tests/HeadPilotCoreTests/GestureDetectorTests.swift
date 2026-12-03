@@ -52,6 +52,17 @@ final class GestureDetectorTests: XCTestCase {
         XCTAssertEqual(g, [.flickLeft, .flickLeft])
     }
 
+    func testFlickReportsHowFarTheHeadTurned() {
+        let small = GestureDetector(), big = GestureDetector()
+        XCTAssertEqual(Motion.run([Motion.still(0.5), S(duration: 0.1, yaw: -3), Motion.still(0.5)], detector: small),
+                       [.flickRight])
+        XCTAssertEqual(Motion.run([Motion.still(0.5), S(duration: 0.3, yaw: -3), Motion.still(0.5)], detector: big),
+                       [.flickRight])
+        let deg = 180 / Double.pi
+        XCTAssertEqual(small.lastFlickAngle * deg, 17, accuracy: 3)   // 3 rad/s × 0.1 s ≈ 17°
+        XCTAssertEqual(big.lastFlickAngle * deg, 52, accuracy: 4)     // 3 rad/s × 0.3 s ≈ 52°
+    }
+
     func testSlowTurnIsIgnored() {
         let g = Motion.run([Motion.still(0.5), S(duration: 1.0, yaw: 1.0), Motion.still(0.5)])
         XCTAssertEqual(g, [])
