@@ -10,6 +10,7 @@ final class MotionService: NSObject, CMHeadphoneMotionManagerDelegate {
         case disconnected = "AirPods disconnected"
         case notAuthorized = "Motion access denied"
         case unavailable = "Head tracking unavailable"
+        case paused = "Paused"
     }
 
     private let manager = CMHeadphoneMotionManager()
@@ -18,7 +19,10 @@ final class MotionService: NSObject, CMHeadphoneMotionManagerDelegate {
     var onSample: ((MotionSample) -> Void)?
     var onStatus: ((Status) -> Void)?
 
+    private(set) var isRunning = false
+
     func start() {
+        guard !isRunning else { return }
         guard manager.isDeviceMotionAvailable else { status = .unavailable; return }
         switch CMHeadphoneMotionManager.authorizationStatus() {
         case .denied, .restricted:
@@ -27,6 +31,7 @@ final class MotionService: NSObject, CMHeadphoneMotionManagerDelegate {
         default: break
         }
         manager.delegate = self
+        isRunning = true
         status = .waiting
         manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, error in
             guard let self else { return }
@@ -44,13 +49,20 @@ final class MotionService: NSObject, CMHeadphoneMotionManagerDelegate {
         }
     }
 
-    func stop() { manager.stopDeviceMotionUpdates() }
+    /// Stops the motion stream (saves battery on the AirPods and the Mac while paused).
+    func stop() {
+        guard isRunning else { return }
+        manager.stopDeviceMotionUpdates()
+        isRunning = false
+        status = .paused
+    }
 
+    // While stopped (paused), keep showing "Paused" rather than connection changes.
     func headphoneMotionManagerDidConnect(_ manager: CMHeadphoneMotionManager) {
-        status = .connected
+        if isRunning { status = .connected }
     }
 
     func headphoneMotionManagerDidDisconnect(_ manager: CMHeadphoneMotionManager) {
-        status = .disconnected
+        if isRunning { status = .disconnected }
     }
 }

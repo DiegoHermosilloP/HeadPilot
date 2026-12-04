@@ -7,34 +7,36 @@ import ServiceManagement
 import HeadPilotCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private let settings = Settings()
-    private let live = LiveState()
-    private let motion = MotionService()
-    private let detector = GestureDetector()
-    private let switcher = WindowSwitcher()
-    private let clicker = Clicker()
-    private let hud = FeedbackHUD()
-    private let pointer = PointerController()
-    private let calibration = CalibrationOverlay()
-    private let mouseWatcher = MouseActivityWatcher()
-    private let recorder = MotionRecorder()
-    private let lockRing = LockRing()
-    private var pointerWasEnabled = false
-    private var pointerEnabledAt: TimeInterval = 0
+    let settings = Settings()
+    let live = LiveState()
+    let motion = MotionService()
+    let detector = GestureDetector()
+    let switcher = WindowSwitcher()
+    let clicker = Clicker()
+    let hud = FeedbackHUD()
+    let pointer = PointerController()
+    let calibration = CalibrationOverlay()
+    let mouseWatcher = MouseActivityWatcher()
+    let recorder = MotionRecorder()
+    let lockRing = LockRing()
+    var pointerWasEnabled = false
+    var pointerEnabledAt: TimeInterval = 0
     /// Space / Return / Esc are grabbed system-wide only while the calibration target is up.
-    private var calibrationKeys: [UInt32] = []
+    var calibrationKeys: [UInt32] = []
 
-    private var statusItem: NSStatusItem!
-    private var settingsWindow: NSWindow?
-    private var onboardingWindow: NSWindow?
-    private let nav = SettingsNavigation()
-    private let hotKeys = HotKeys()
-    private var cancellables = Set<AnyCancellable>()
-    private var lastUIUpdate: TimeInterval = 0
+    var statusItem: NSStatusItem!
+    var settingsWindow: NSWindow?
+    var onboardingWindow: NSWindow?
+    let nav = SettingsNavigation()
+    let hotKeys = HotKeys()
+    var cancellables = Set<AnyCancellable>()
+    var lastUIUpdate: TimeInterval = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        DebugLog.reset()
+        DebugLog.enabled = settings.diagnosticsEnabled
+        if !settings.diagnosticsEnabled { try? FileManager.default.removeItem(at: DebugLog.url) }
         DebugLog.log("launch  sensitivity=\(settings.sensitivityName) invertYaw=\(settings.invertYaw) ax=\(AXIsProcessTrusted())")
+        buildMainMenu()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
@@ -91,11 +93,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.updatePermissions()
         }
 
-        // Developer hook: render every Settings page and setup step to PNGs, then quit.
+        #if DEBUG
+        // Developer hook (debug builds only): render every Settings page and setup step, then quit.
         if let dir = ProcessInfo.processInfo.environment["HEADPILOT_SNAPSHOT"] {
             snapshotAll(to: URL(fileURLWithPath: dir))
             return
         }
+        #endif
 
         // First launch: walk through setup (permissions are requested from there, not with a surprise prompt).
         if !UserDefaults.standard.bool(forKey: "onboardingDone") {
@@ -103,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func applySettings() {
+    func applySettings() {
         // objectWillChange fires before the value is stored; read on the next runloop turn.
         DispatchQueue.main.async { [self] in
             detector.config = settings.gestureConfig
@@ -113,6 +117,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pointer.style = settings.pointerStyle
             pointer.lock.dwell = settings.pointerDwell
             pointer.lock.slack = settings.pointerLockSlack
+            DebugLog.enabled = settings.diagnosticsEnabled
+            updateMotionStream()
             pointerEnabledChanged()
             updateIcon()
         }
@@ -120,10 +126,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Gestures
 
-    private func handle(_ s: MotionSample) {
+    func handle(_ s: MotionSample) {
         // Live readings only while a window shows them, at ~30 fps.
         let onboarding = onboardingWindow?.isVisible == true
-        let showingLive = onboarding || (settingsWindow?.isVisible == true && nav.section == .test)
+        // Only the setup's "give it a try" step holds gestures back; on any other step HeadPilot works normally.
+        let tryingGestures = onboarding && live.onboardingStep == LiveState.tryItStep
+        let showingLive = tryingGestures || (settingsWindow?.isVisible == true && nav.section == .test)
         if showingLive, s.time - lastUIUpdate > 1.0 / 30 {
             live.sample = s
             lastUIUpdate = s.time
@@ -150,13 +158,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let g = detected else { return }
 
         // Onboarding's "give it a try" step: show the gesture, don't act on it.
-        if onboarding {
+        if tryingGestures {
             switch g {
             case .flickLeft, .flickRight:
-                live.testGesture = String(format: "Flick %@ · %.0f°", g == .flickLeft ? "left" : "right",
-                                          detector.lastFlickAngle * 180 / .pi)
-            case .nod: live.testGesture = "Nod"
-            case .tiltLeft, .tiltRight: live.testGesture = "Tilt"
+                live.reportTestGesture(String(format: "Flick %@ · %.0f°", g == .flickLeft ? "left" : "right",
+                                              detector.lastFlickAngle * 180 / .pi))
+            case .nod: live.reportTestGesture("Nod")
+            case .tiltLeft, .tiltRight: live.reportTestGesture("Tilt")
             }
             return
         }
@@ -213,7 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func toggleRecording() {
+    @objc func toggleRecording() {
         if recorder.isRecording {
             recorder.end()
             live.recording = false
@@ -225,15 +233,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             hud.show("● Recording motion")
             DebugLog.log("recording started")
         }
+        updateMotionStream()
     }
 
-    private func togglePointer() {
+    func togglePointer() {
         settings.pointerEnabled.toggle()
     }
 
     /// Runs whenever settings change: reacts to the pointer being switched on or off from
     /// anywhere (menu, hotkey, Live Monitor toggle).
-    private func pointerEnabledChanged() {
+    func pointerEnabledChanged() {
         let enabled = settings.pointerEnabled
         guard enabled != pointerWasEnabled else { return }
         pointerWasEnabled = enabled
@@ -255,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Calibration
 
-    @objc private func recalibrate() {
+    @objc func recalibrate() {
         if settings.pointerStyle != .lookToPoint { settings.pointerStyle = .lookToPoint }
         if !settings.pointerEnabled {
             settings.pointerEnabled = true     // turning it on starts calibration
@@ -264,7 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func startCalibration() {
+    func startCalibration() {
         // The overlay can't always get keyboard focus (macOS may keep it with the app in front),
         // so capture the confirm/cancel keys directly. They're released as soon as it closes.
         releaseCalibrationKeys()
@@ -291,12 +300,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             })
     }
 
-    private func releaseCalibrationKeys() {
+    func releaseCalibrationKeys() {
         calibrationKeys.forEach(hotKeys.unregister)
         calibrationKeys.removeAll()
     }
 
-    private func finishCalibration(from: TimeInterval, to: TimeInterval) {
+    func finishCalibration(from: TimeInterval, to: TimeInterval) {
         releaseCalibrationKeys()
         let screen = calibration.screenCGFrame
         calibration.close()
@@ -307,7 +316,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hud.show("Calibrated · head pointer on")
     }
 
-    private func realMouseUsed() {
+    func realMouseUsed() {
         guard settings.pointerEnabled, settings.stopPointerOnMouse, !calibration.isShowing else { return }
         // Grace period: you may have just used the mouse to switch the pointer on.
         guard ProcessInfo.processInfo.systemUptime - pointerEnabledAt > 1.5 else { return }
@@ -315,7 +324,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.async { self.hud.show("Head pointer off · mouse in use") }
     }
 
-    private func togglePause() {
+    /// Motion only streams while something uses it: not while paused, unless a window shows live readings.
+    func updateMotionStream() {
+        let windowNeedsIt = onboardingWindow?.isVisible == true || settingsWindow?.isVisible == true || recorder.isRecording
+        if settings.paused && !windowNeedsIt {
+            motion.stop()
+        } else {
+            motion.start()
+        }
+    }
+
+    func togglePause() {
         settings.paused.toggle()
         detector.reset()
         pointer.reset()   // also clears the lock ring
@@ -324,7 +343,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Permissions
 
-    private func updatePermissions() {
+    func updatePermissions() {
         let trusted = AXIsProcessTrusted()
         if live.accessibilityTrusted != trusted {
             live.accessibilityTrusted = trusted
@@ -339,7 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if live.motionPermission != motionPermission { live.motionPermission = motionPermission }
     }
 
-    private func setLaunchAtLogin(_ on: Bool) {
+    func setLaunchAtLogin(_ on: Bool) {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
@@ -349,163 +368,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         live.launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
-    @objc private func openAccessibilitySettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-    }
 
-    @objc private func openMotionSettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Motion")!)
-    }
 
-    // MARK: - Menu bar
-
-    private func updateIcon() {
-        guard let button = statusItem?.button else { return }
-        let name = settings.paused ? "pause.circle" : "airpodspro"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "HeadPilot")
-            ?? NSImage(systemSymbolName: "headphones", accessibilityDescription: "HeadPilot")
-        image?.isTemplate = true
-        button.image = image
-        button.appearsDisabled = settings.paused || motion.status != .connected || !live.accessibilityTrusted
-    }
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-
-        let status = NSMenuItem(title: settings.paused ? "HeadPilot is paused" : live.status, action: nil, keyEquivalent: "")
-        status.isEnabled = false
-        menu.addItem(status)
-        if !live.accessibilityTrusted || live.motionPermission == .denied {
-            menu.addItem(item("Finish Setting Up…", #selector(openGeneralSettings)))
-        }
-        menu.addItem(.separator())
-
-        menu.addItem(toggle(settings.paused ? "Resume" : "Pause", false, #selector(togglePauseAction), key: "p",
-                            modifiers: [.control, .option]))
-        menu.addItem(.separator())
-        menu.addItem(toggle("Flick to Switch", settings.switchingEnabled, #selector(toggleSwitching)))
-        menu.addItem(toggle("Nod to Click", settings.clickingEnabled, #selector(toggleClicking)))
-        menu.addItem(toggle("Head Pointer", settings.pointerEnabled, #selector(togglePointerAction),
-                            key: "m", modifiers: [.control, .option]))
-        if settings.pointerEnabled && settings.pointerStyle == .lookToPoint {
-            let recal = item("Recalibrate", #selector(recalibrate))
-            recal.keyEquivalent = "c"
-            recal.keyEquivalentModifierMask = [.control, .option]
-            recal.indentationLevel = 1
-            menu.addItem(recal)
-        }
-        if recorder.isRecording {
-            menu.addItem(item("Stop Recording Motion", #selector(toggleRecording)))
-        }
-        menu.addItem(.separator())
-        menu.addItem(item("Settings…", #selector(openGeneralSettings), key: ","))
-        menu.addItem(item("Test & Tune…", #selector(openTestSettings)))
-        menu.addItem(.separator())
-        menu.addItem(item("Quit HeadPilot", #selector(NSApplication.terminate(_:)), key: "q"))
-    }
-
-    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
-        let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
-        i.target = action == #selector(NSApplication.terminate(_:)) ? NSApp : self
-        return i
-    }
-
-    private func toggle(_ title: String, _ on: Bool, _ action: Selector, key: String = "",
-                        modifiers: NSEvent.ModifierFlags = []) -> NSMenuItem {
-        let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
-        i.keyEquivalentModifierMask = modifiers
-        i.target = self
-        i.state = on ? .on : .off
-        return i
-    }
-
-    @objc private func togglePauseAction() { togglePause() }
-    @objc private func togglePointerAction() { togglePointer() }
-    @objc private func toggleSwitching() { settings.switchingEnabled.toggle() }
-    @objc private func toggleClicking() { settings.clickingEnabled.toggle() }
-
-    @objc private func openGeneralSettings() { openSettings(.general) }
-    @objc private func openTestSettings() { openSettings(.test) }
-
-    // MARK: - Windows
-
-    private func makeWindow(title: String, content: some View, size: NSSize, resizable: Bool) -> NSWindow {
-        let w = NSWindow(contentViewController: NSHostingController(rootView: content))
-        w.title = title
-        w.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
-        if resizable { w.styleMask.insert(.resizable) }
-        w.titlebarAppearsTransparent = true
-        w.titleVisibility = .hidden
-        w.isMovableByWindowBackground = true
-        w.appearance = NSAppearance(named: .aqua)   // the design is light-only
-        w.backgroundColor = NSColor(Theme.paper)
-        w.isReleasedWhenClosed = false
-        w.setContentSize(size)
-        w.center()
-        return w
-    }
-
-    private func openSettings(_ section: SettingsSection) {
-        nav.section = section
-        if settingsWindow == nil {
-            let available = (NSScreen.main?.visibleFrame.height ?? 800) - 60
-            settingsWindow = makeWindow(title: "HeadPilot Settings",
-                                        content: SettingsView(settings: settings, live: live, nav: nav),
-                                        size: NSSize(width: 900, height: min(680, available)), resizable: true)
-        }
-        NSApp.activate()
-        settingsWindow?.makeKeyAndOrderFront(nil)
-    }
-
-    private func showOnboarding() {
-        live.testGesture = nil
-        if onboardingWindow == nil {
-            onboardingWindow = makeWindow(title: "Welcome to HeadPilot",
-                                          content: OnboardingView(settings: settings, live: live),
-                                          size: NSSize(width: 840, height: 620), resizable: false)
-        }
-        NSApp.activate()
-        onboardingWindow?.makeKeyAndOrderFront(nil)
-    }
-
-    private func finishOnboarding() {
-        UserDefaults.standard.set(true, forKey: "onboardingDone")
-        onboardingWindow?.close()
-        onboardingWindow = nil
-        hud.show("HeadPilot is ready")
-    }
-
-    // MARK: - Design snapshots (developer hook)
-
-    private func snapshotAll(to dir: URL) {
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        var jobs: [(String, () -> NSWindow?)] = SettingsSection.allCases.map { section in
-            ("settings-\(section.rawValue)", { [unowned self] in self.openSettings(section); return self.settingsWindow })
-        }
-        for step in 0..<5 {
-            jobs.append(("onboarding-\(step + 1)", { [unowned self] in
-                self.onboardingWindow?.close()
-                self.onboardingWindow = self.makeWindow(title: "Welcome",
-                    content: OnboardingView(settings: self.settings, live: self.live, initialStep: step),
-                    size: NSSize(width: 840, height: 620), resizable: false)
-                self.onboardingWindow?.makeKeyAndOrderFront(nil)
-                return self.onboardingWindow
-            }))
-        }
-        func run(_ i: Int) {
-            guard i < jobs.count else { NSApp.terminate(nil); return }
-            let (name, open) = jobs[i]
-            let window = open()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                // Capture the real window (our own windows don't need screen-recording permission).
-                if let id = window?.windowNumber,
-                   let cg = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(id), [.boundsIgnoreFraming, .bestResolution]) {
-                    let rep = NSBitmapImageRep(cgImage: cg)
-                    try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("\(name).png"))
-                }
-                run(i + 1)
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { run(0) }
-    }
 }

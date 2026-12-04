@@ -6,6 +6,7 @@ struct OnboardingView: View {
     @ObservedObject var settings: Settings
     @ObservedObject var live: LiveState
     @State private var step: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let steps = 5
 
     init(settings: Settings, live: LiveState, initialStep: Int = 0) {
@@ -23,6 +24,7 @@ struct OnboardingView: View {
                     Text(String(format: "%02d/%02d", step + 1, steps))
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(Theme.muted)
+                        .accessibilityLabel("Step \(step + 1) of \(steps)")
                 }
                 Spacer(minLength: 24)
                 Group {
@@ -48,7 +50,13 @@ struct OnboardingView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .headPilotWindowStyle()
-        .animation(.easeOut(duration: 0.25), value: step)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: step)
+        .onChange(of: live.testGestureCount) { _, _ in
+            // Tell VoiceOver users what was detected on the "give it a try" step (repeats too).
+            if let g = live.testGesture { AccessibilityNotification.Announcement("Detected: \(g)").post() }
+        }
+        .onChange(of: step) { _, new in live.onboardingStep = new }
+        .onAppear { live.onboardingStep = step }
     }
 
     // MARK: Steps
@@ -79,7 +87,8 @@ struct OnboardingView: View {
                           detail: live.motionPermission == .allowed ? "Allowed"
                             : live.motionPermission == .denied ? "Needed to read your head movement"
                             : "macOS asks when your AirPods connect",
-                          fix: live.motionPermission == .denied ? ("Allow", LiveState.openMotionSettings) : nil)
+                          fix: live.motionPermission == .denied ? ("Allow", LiveState.openMotionSettings) : nil,
+                          pending: live.motionPermission == .notAsked)
                 StatusRow(title: "Accessibility",
                           ok: live.accessibilityTrusted,
                           detail: live.accessibilityTrusted ? "Allowed" : "Lets HeadPilot switch windows and click",
@@ -111,6 +120,12 @@ struct OnboardingView: View {
                 Circle().fill(live.testGesture == nil ? Theme.muted.opacity(0.4) : Theme.pop).frame(width: 8, height: 8)
                 Text(live.testGesture ?? "Waiting for a gesture…")
                     .font(Theme.display(20)).foregroundStyle(live.testGesture == nil ? Theme.muted : Theme.ink)
+                    .id(live.testGestureCount)       // a repeat of the same gesture still visibly refreshes
+                    .transition(.opacity)
+                if live.testGestureCount > 1 {
+                    Text("· \(live.testGestureCount) detected")
+                        .font(Theme.small).foregroundStyle(Theme.muted)
+                }
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Nothing happening? Try a higher sensitivity.")
@@ -162,6 +177,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(n).font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(Theme.pop)
+                    .accessibilityHidden(true)
                 (Text(bold).foregroundStyle(Theme.ink) + Text(" " + rest).foregroundStyle(Theme.muted))
                     .font(Theme.body)
             }
@@ -184,6 +200,7 @@ struct OnboardingView: View {
             }
             if step > 0 {
                 ArrowLink(title: "Back", arrow: "←") { step -= 1 }
+                    .keyboardShortcut("[", modifiers: .command)
             }
             Spacer()
             if step == steps - 1 {
@@ -200,7 +217,7 @@ struct OnboardingView: View {
 
     /// Right-hand panel: a calm pale-blue field with one symbol per step.
     private var artwork: some View {
-        let symbol = ["airpodspro", "lock.shield", "waveform.path", "slider.horizontal.3", "checkmark"][step]
+        let symbol = ["", "lock.shield", "waveform.path", "slider.horizontal.3", "checkmark"][step]
         return ZStack {
             Theme.paperDeep
             // Halftone-style dot field, echoing the palette's reference image.
@@ -216,11 +233,20 @@ struct OnboardingView: View {
                     }
                 }
             }
-            Image(systemName: symbol)
-                .font(.system(size: 96, weight: .ultraLight))
-                .foregroundStyle(Theme.ink)
-                .id(symbol)
-                .transition(.opacity)
+            Group {
+                if symbol.isEmpty {
+                    // First step: the app's own icon.
+                    // Load the .icns itself: applicationIconImage can be a small cached copy that blurs when enlarged.
+                    Image(nsImage: Bundle.main.image(forResource: "AppIcon") ?? NSApp.applicationIconImage)
+                        .resizable().interpolation(.high).frame(width: 180, height: 180)
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 96, weight: .ultraLight))
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            .id(step)
+            .transition(.opacity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)

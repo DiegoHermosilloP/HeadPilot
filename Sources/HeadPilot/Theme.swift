@@ -33,7 +33,9 @@ struct Eyebrow: View {
                 .tracking(2.4)
                 .foregroundStyle(Theme.ink)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)            // normal casing, and no "✳"
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -49,6 +51,7 @@ struct Headline: View {
             .lineSpacing(-4)
             .foregroundStyle(Theme.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(text.replacingOccurrences(of: "\n", with: " "))
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -87,11 +90,13 @@ struct ArrowLink: View {
         .buttonStyle(.plain)
         .font(.system(size: 13))
         .foregroundStyle(Theme.ink)
+        .accessibilityLabel(title)   // the arrow is decoration
     }
 }
 
 /// Plain text tabs, the selected one in ink with an underline (like a site's top navigation).
 struct TextTabs<T: Hashable>: View {
+    var label: String = ""
     let options: [(title: String, value: T)]
     @Binding var selection: T
 
@@ -111,9 +116,13 @@ struct TextTabs<T: Hashable>: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(o.title)
+                .accessibilityValue(on ? "selected" : "")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
     }
 }
 

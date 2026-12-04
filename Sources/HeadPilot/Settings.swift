@@ -6,35 +6,37 @@ import HeadPilotCore
 final class Settings: ObservableObject {
     private let d = UserDefaults.standard
 
-    @Published var paused: Bool = false { didSet { d.set(paused, forKey: "paused") } }
-    @Published var switchingEnabled: Bool = false { didSet { d.set(switchingEnabled, forKey: "switchingEnabled") } }
-    @Published var clickingEnabled: Bool = false { didSet { d.set(clickingEnabled, forKey: "clickingEnabled") } }
-    @Published var switchMode: SwitchMode = .auto { didSet { d.set(switchMode.rawValue, forKey: "switchMode") } }
+    @Published var paused: Bool = false { didSet { save(paused, "paused") } }
+    @Published var switchingEnabled: Bool = false { didSet { save(switchingEnabled, "switchingEnabled") } }
+    @Published var clickingEnabled: Bool = false { didSet { save(clickingEnabled, "clickingEnabled") } }
+    @Published var switchMode: SwitchMode = .auto { didSet { save(switchMode.rawValue, "switchMode") } }
     /// 0 (hardest to trigger) … 100 (easiest). Presets: Low 30, Medium 60, High 80.
-    @Published var sensitivityLevel: Double = 0 { didSet { d.set(sensitivityLevel, forKey: "sensitivityLevel") } }
-    @Published var pointerEnabled: Bool = false { didSet { d.set(pointerEnabled, forKey: "pointerEnabled") } }
-    @Published var pointerSpeed: Double = 0 { didSet { d.set(pointerSpeed, forKey: "pointerSpeed") } }
-    @Published var pointerDeadZone: Double = 0 { didSet { d.set(pointerDeadZone, forKey: "pointerDeadZone") } }
-    @Published var pointerSmoothing: Double = 0 { didSet { d.set(pointerSmoothing, forKey: "pointerSmoothing") } }
-    @Published var pointerStyle: PointerStyle = .lookToPoint { didSet { d.set(pointerStyle.rawValue, forKey: "pointerStyle") } }
+    @Published var sensitivityLevel: Double = 0 { didSet { save(sensitivityLevel, "sensitivityLevel") } }
+    @Published var pointerEnabled: Bool = false { didSet { save(pointerEnabled, "pointerEnabled") } }
+    @Published var pointerSpeed: Double = 0 { didSet { save(pointerSpeed, "pointerSpeed") } }
+    @Published var pointerDeadZone: Double = 0 { didSet { save(pointerDeadZone, "pointerDeadZone") } }
+    @Published var pointerSmoothing: Double = 0 { didSet { save(pointerSmoothing, "pointerSmoothing") } }
+    @Published var pointerStyle: PointerStyle = .lookToPoint { didSet { save(pointerStyle.rawValue, "pointerStyle") } }
     /// Look-to-point: degrees of head turn / tilt from the calibrated center to the screen edge.
-    @Published var pointerRangeX: Double = 0 { didSet { d.set(pointerRangeX, forKey: "pointerRangeX") } }
-    @Published var pointerRangeY: Double = 0 { didSet { d.set(pointerRangeY, forKey: "pointerRangeY") } }
-    @Published var stopPointerOnMouse: Bool = false { didSet { d.set(stopPointerOnMouse, forKey: "stopPointerOnMouse") } }
+    @Published var pointerRangeX: Double = 0 { didSet { save(pointerRangeX, "pointerRangeX") } }
+    @Published var pointerRangeY: Double = 0 { didSet { save(pointerRangeY, "pointerRangeY") } }
+    @Published var stopPointerOnMouse: Bool = false { didSet { save(stopPointerOnMouse, "stopPointerOnMouse") } }
     /// Head pointer: rest on a spot for `pointerDwell` seconds to lock onto it; nods click the locked spot.
-    @Published var pointerDwellLock: Bool = false { didSet { d.set(pointerDwellLock, forKey: "pointerDwellLock") } }
-    @Published var pointerDwell: Double = 0 { didSet { d.set(pointerDwell, forKey: "pointerDwell") } }
-    @Published var pointerLockSlack: Double = 0 { didSet { d.set(pointerLockSlack, forKey: "pointerLockSlack") } }
+    @Published var pointerDwellLock: Bool = false { didSet { save(pointerDwellLock, "pointerDwellLock") } }
+    @Published var pointerDwell: Double = 0 { didSet { save(pointerDwell, "pointerDwell") } }
+    @Published var pointerLockSlack: Double = 0 { didSet { save(pointerLockSlack, "pointerLockSlack") } }
     /// A flick that turns at least this far (degrees) skips the remaining windows on the display.
-    @Published var bigTurnEnabled: Bool = false { didSet { d.set(bigTurnEnabled, forKey: "bigTurnEnabled") } }
-    @Published var bigTurnAngle: Double = 0 { didSet { d.set(bigTurnAngle, forKey: "bigTurnAngle") } }
-    @Published var moveCursor: Bool = false { didSet { d.set(moveCursor, forKey: "moveCursor") } }
-    @Published var requireStillness: Bool = false { didSet { d.set(requireStillness, forKey: "requireStillness") } }
-    @Published var invertYaw: Bool = false { didSet { d.set(invertYaw, forKey: "invertYaw") } }
-    @Published var invertPitch: Bool = false { didSet { d.set(invertPitch, forKey: "invertPitch") } }
-    @Published var invertRoll: Bool = false { didSet { d.set(invertRoll, forKey: "invertRoll") } }
-    @Published var showFeedback: Bool = false { didSet { d.set(showFeedback, forKey: "showFeedback") } }
-    @Published var playSounds: Bool = false { didSet { d.set(playSounds, forKey: "playSounds") } }
+    @Published var bigTurnEnabled: Bool = false { didSet { save(bigTurnEnabled, "bigTurnEnabled") } }
+    @Published var bigTurnAngle: Double = 0 { didSet { save(bigTurnAngle, "bigTurnAngle") } }
+    @Published var moveCursor: Bool = false { didSet { save(moveCursor, "moveCursor") } }
+    @Published var requireStillness: Bool = false { didSet { save(requireStillness, "requireStillness") } }
+    @Published var invertYaw: Bool = false { didSet { save(invertYaw, "invertYaw") } }
+    @Published var invertPitch: Bool = false { didSet { save(invertPitch, "invertPitch") } }
+    @Published var invertRoll: Bool = false { didSet { save(invertRoll, "invertRoll") } }
+    @Published var showFeedback: Bool = false { didSet { save(showFeedback, "showFeedback") } }
+    /// Writes movements, gestures and switching decisions to ~/Library/Logs/HeadPilot.log.
+    @Published var diagnosticsEnabled: Bool = false { didSet { save(diagnosticsEnabled, "diagnosticsEnabled") } }
+    @Published var playSounds: Bool = false { didSet { save(playSounds, "playSounds") } }
 
     private static let defaults: [String: Any] = [
         "paused": false,
@@ -62,7 +64,17 @@ final class Settings: ObservableObject {
         "invertRoll": false,
         "showFeedback": true,
         "playSounds": false,
+        "diagnosticsEnabled": false,
     ]
+
+    /// True while values are being read from disk: don't write them straight back,
+    /// so only what the person actually changed is stored and new defaults reach existing users.
+    private var loading = false
+
+    private func save(_ value: Any, _ key: String) {
+        guard !loading else { return }
+        d.set(value, forKey: key)
+    }
 
     init() {
         d.register(defaults: Self.defaults)
@@ -77,11 +89,15 @@ final class Settings: ObservableObject {
     }
 
     private func reload() {
+        loading = true
+        defer { loading = false }
         paused = d.bool(forKey: "paused")
         switchingEnabled = d.bool(forKey: "switchingEnabled")
         clickingEnabled = d.bool(forKey: "clickingEnabled")
         switchMode = SwitchMode(rawValue: d.string(forKey: "switchMode") ?? "") ?? .auto
-        if d.object(forKey: "sensitivityLevel") == nil,
+        // object(forKey:) also returns registered defaults, so check what's actually stored.
+        let stored = d.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        if stored["sensitivityLevel"] == nil,
            let old = Sensitivity(rawValue: d.string(forKey: "sensitivity") ?? "") {
             sensitivityLevel = old.level   // carry over the preset chosen in an earlier version
         } else {
@@ -107,6 +123,7 @@ final class Settings: ObservableObject {
         invertRoll = d.bool(forKey: "invertRoll")
         showFeedback = d.bool(forKey: "showFeedback")
         playSounds = d.bool(forKey: "playSounds")
+        diagnosticsEnabled = d.bool(forKey: "diagnosticsEnabled")
     }
 
     var gestureConfig: GestureConfig {

@@ -95,16 +95,21 @@ struct RowLabel: View {
     let title: String
     var subtitle: String? = nil
     var info: String? = nil
+    /// True when the row's control already carries this text as its label and hint,
+    /// so VoiceOver doesn't read it twice. The ⓘ button stays reachable either way.
+    var spokenByControl = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 Text(title).font(.system(size: 14)).foregroundStyle(Theme.text)
+                    .accessibilityHidden(spokenByControl)
                 if let info { InfoButton(title: title, text: info) }
             }
             if let subtitle {
                 Text(subtitle).font(Theme.small).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(spokenByControl)
             }
         }
     }
@@ -115,17 +120,18 @@ struct Row<Control: View>: View {
     let title: String
     var subtitle: String? = nil
     var info: String? = nil
+    var spokenByControl = false
     @ViewBuilder let control: () -> Control
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 24) {
-                RowLabel(title: title, subtitle: subtitle, info: info)
+                RowLabel(title: title, subtitle: subtitle, info: info, spokenByControl: spokenByControl)
                 Spacer(minLength: 12)
                 control()
             }
             .padding(.vertical, 13)
-            Rectangle().fill(Theme.hairline).frame(height: 1)
+            Rectangle().fill(Theme.hairline).frame(height: 1).accessibilityHidden(true)
         }
     }
 }
@@ -173,8 +179,9 @@ struct SettingToggle: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        Row(title: title, subtitle: subtitle, info: info) {
+        Row(title: title, subtitle: subtitle, info: info, spokenByControl: true) {
             Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).tint(Theme.accent)
+                .accessibilityHint(subtitle ?? "")
         }
     }
 }
@@ -188,15 +195,17 @@ struct SettingSlider: View {
     let format: (Double) -> String
 
     var body: some View {
-        Row(title: title, subtitle: subtitle, info: info) {
+        Row(title: title, subtitle: subtitle, info: info, spokenByControl: true) {
             HStack(spacing: 12) {
                 Slider(value: $value, in: range).tint(Theme.accent).frame(width: 200)
                     .accessibilityLabel(title)
                     .accessibilityValue(format(value))
+                    .accessibilityHint(subtitle ?? "")
                 Text(format(value))
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(Theme.muted)
                     .frame(width: 58, alignment: .trailing)
+                    .accessibilityHidden(true)   // the slider announces its value
             }
         }
     }
@@ -208,18 +217,24 @@ struct StatusRow: View {
     let ok: Bool
     let detail: String
     var fix: (title: String, run: () -> Void)? = nil
+    /// Not granted yet, but nothing to fix either (e.g. macOS hasn't asked yet).
+    var pending = false
 
     var body: some View {
         Row(title: title, subtitle: ok ? nil : detail) {
             if let fix, !ok {
                 ArrowLink(title: fix.title, action: fix.run)
+                    .accessibilityLabel("\(fix.title) \(title)")
             } else {
                 HStack(spacing: 8) {
-                    Circle().fill(ok ? Theme.good : Theme.warn).frame(width: 7, height: 7)
-                    Text(ok ? detail : "Needed").font(Theme.small).foregroundStyle(Theme.muted)
+                    Circle()
+                        .fill(ok ? Theme.good : (pending ? Theme.muted.opacity(0.4) : Theme.warn))
+                        .frame(width: 7, height: 7)
+                    Text(ok ? detail : (pending ? "Not yet" : "Needed")).font(Theme.small).foregroundStyle(Theme.muted)
                 }
             }
         }
+        .accessibilityElement(children: (fix != nil && !ok) ? .contain : .combine)
     }
 }
 
@@ -234,6 +249,21 @@ struct ShortcutRow: View {
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 9).padding(.vertical, 3)
                 .overlay(Rectangle().stroke(Theme.ink.opacity(0.35), lineWidth: 1))
+                .accessibilityLabel(Self.spoken(keys))
         }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "⌃⌥P" → "Control Option P", so VoiceOver reads shortcuts sensibly.
+    static func spoken(_ keys: String) -> String {
+        keys.map { c -> String in
+            switch c {
+            case "⌃": return "Control"
+            case "⌥": return "Option"
+            case "⇧": return "Shift"
+            case "⌘": return "Command"
+            default: return String(c)
+            }
+        }.joined(separator: " ")
     }
 }

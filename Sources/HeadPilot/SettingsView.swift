@@ -57,7 +57,9 @@ struct SettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Rectangle().fill(Theme.hairline).frame(width: 1)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Sections")
+            Rectangle().fill(Theme.hairline).frame(width: 1).accessibilityHidden(true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Eyebrow(text: nav.section.title)
@@ -98,6 +100,9 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                .accessibilityLabel(s.title)
+                .accessibilityHint("Command \(i + 1)")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             Spacer()
@@ -138,17 +143,19 @@ struct SensitivityPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            TextTabs(options: [("Low", "low"), ("Medium", "medium"), ("High", "high"), ("Custom", "custom")],
+            TextTabs(label: "Sensitivity preset",
+                     options: [("Low", "low"), ("Medium", "medium"), ("High", "high"), ("Custom", "custom")],
                      selection: Binding(
                         get: { Sensitivity.matching(level: settings.sensitivityLevel)?.rawValue ?? "custom" },
                         set: { if let s = Sensitivity(rawValue: $0) { settings.sensitivityLevel = s.level } }))
             HStack(spacing: 12) {
-                Text("Less").font(Theme.small).foregroundStyle(Theme.muted)
+                Text("Less").font(Theme.small).foregroundStyle(Theme.muted).accessibilityHidden(true)
                 Slider(value: $settings.sensitivityLevel, in: 0...100, step: 1).tint(Theme.accent)
                     .accessibilityLabel("Gesture sensitivity")
-                    .accessibilityValue("\(Int(settings.sensitivityLevel))")
-                Text("More").font(Theme.small).foregroundStyle(Theme.muted)
-                Text("\(Int(settings.sensitivityLevel))")
+                    .accessibilityValue("\(Int(settings.sensitivityLevel)) out of 100")
+                    .accessibilityHint("Higher means gentler movements count")
+                Text("More").font(Theme.small).foregroundStyle(Theme.muted).accessibilityHidden(true)
+                Text("\(Int(settings.sensitivityLevel))").accessibilityHidden(true)
                     .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.muted)
                     .frame(width: 30, alignment: .trailing)
             }
@@ -168,10 +175,11 @@ private struct GeneralSection: View {
         SettingsGroup(title: "Status") {
             StatusRow(title: "AirPods", ok: live.airpodsConnected,
                       detail: live.airpodsConnected ? "Connected" : "Put them in and connect them to this Mac")
-            StatusRow(title: "Motion access", ok: live.motionPermission != .denied,
+            StatusRow(title: "Motion access", ok: live.motionPermission == .allowed,
                       detail: live.motionPermission == .allowed ? "Allowed"
                         : live.motionPermission == .denied ? "HeadPilot can't read head movement" : "macOS asks when AirPods connect",
-                      fix: ("Allow", LiveState.openMotionSettings))
+                      fix: live.motionPermission == .denied ? ("Allow", LiveState.openMotionSettings) : nil,
+                      pending: live.motionPermission == .notAsked)
             StatusRow(title: "Accessibility access", ok: live.accessibilityTrusted,
                       detail: live.accessibilityTrusted ? "Allowed" : "Needed to switch windows and click",
                       fix: ("Allow", LiveState.openAccessibilitySettings))
@@ -223,7 +231,7 @@ private struct SwitchingSection: View {
         }
         if settings.pointerEnabled {
             Text("Switching is paused while the head pointer is on.")
-                .font(Theme.small).foregroundStyle(Theme.pop).padding(.top, 12)
+                .font(Theme.small).foregroundStyle(Theme.ink).padding(.top, 12)
         }
 
         AdvancedDisclosure {
@@ -286,7 +294,8 @@ private struct PointerSection: View {
             SettingToggle(title: "Move the mouse with your head", subtitle: "Or press ⌃⌥M from anywhere",
                           isOn: $settings.pointerEnabled)
             Row(title: "Style", info: Help.pointerStyle) {
-                TextTabs(options: [("Look to point", PointerStyle.lookToPoint), ("Move like a mouse", PointerStyle.relative)],
+                TextTabs(label: "Pointer style",
+                         options: [("Look to point", PointerStyle.lookToPoint), ("Move like a mouse", PointerStyle.relative)],
                          selection: $settings.pointerStyle)
             }
             if settings.pointerStyle == .lookToPoint {
@@ -395,8 +404,13 @@ private struct AdvancedSection: View {
         }
 
         SettingsGroup(title: "Diagnostics") {
-            Row(title: "Diagnostic log", subtitle: "Movements, gestures and switching decisions. Cleared at each launch.") {
-                ArrowLink(title: "Show") { NSWorkspace.shared.activateFileViewerSelecting([DebugLog.url]) }
+            SettingToggle(title: "Keep a diagnostic log",
+                          subtitle: "Saves movements, gestures and switching decisions on this Mac, to help track down problems. Off by default; nothing is ever sent anywhere.",
+                          isOn: $settings.diagnosticsEnabled)
+            if settings.diagnosticsEnabled {
+                Row(title: "Diagnostic log") {
+                    ArrowLink(title: "Show") { NSWorkspace.shared.activateFileViewerSelecting([DebugLog.url]) }
+                }
             }
             Row(title: "Last motion recording") {
                 ArrowLink(title: "Show") { NSWorkspace.shared.activateFileViewerSelecting([MotionRecorder.url]) }

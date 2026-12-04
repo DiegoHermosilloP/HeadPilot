@@ -68,6 +68,17 @@ AirPods ──CMHeadphoneMotionManager──▶ MotionService ──samples─�
 - `Sources/HeadPilotCore/Gestures.swift`: pure gesture logic. Each axis looks for short, fast *strokes* (rotation speed integrated into an angle). A **flick** is a quick yaw stroke followed by a cooldown, so turning back to centre doesn't trigger the other direction. A **nod** or **tilt** is a quick stroke that has to come back near its start, and by default it must begin from stillness.
 - `Sources/HeadPilot/`: the menu bar app: motion input, window and display switching, click synthesis, feedback bubble, settings and live monitor.
 
+## Developer tools
+
+- **Design snapshots** (debug builds only): render every Settings page and setup step to PNG, plus a text dump of what VoiceOver sees:
+
+  ```bash
+  scripts/build-app.sh --debug
+  open -n --env HEADPILOT_SNAPSHOT=/tmp/headpilot-shots build/HeadPilot.app
+  ```
+- **Energy use**: `scripts/measure-energy.sh 60` prints average CPU and Energy Impact (as in Activity Monitor).
+- **App icon**: `swift scripts/make-icon.swift` redraws `Resources/AppIcon.icns`.
+
 ## Tests
 
 ```bash

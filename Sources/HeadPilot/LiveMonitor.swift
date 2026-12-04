@@ -12,8 +12,13 @@ final class LiveState: ObservableObject {
     @Published var sample = MotionSample(time: 0)
     @Published var gestureLog: [String] = []
     @Published var recording = false
-    /// Set by onboarding's "try it" step: the last gesture you made there.
+    /// Set by onboarding's "try it" step: the last gesture you made there,
+    /// and how many gestures have been detected (so repeats of the same one still register).
     @Published var testGesture: String?
+    @Published var testGestureCount = 0
+    /// Which setup step is showing; gestures are only held back on the "give it a try" step.
+    @Published var onboardingStep = 0
+    static let tryItStep = 2
     @Published var launchAtLogin = false
 
     // Actions the windows can trigger (wired up by AppDelegate).
@@ -24,11 +29,20 @@ final class LiveState: ObservableObject {
     var finishOnboarding: (() -> Void)?
     var setLaunchAtLogin: ((Bool) -> Void)?
 
-    func record(_ text: String) {
+    private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
-        gestureLog.insert("\(f.string(from: Date()))  \(text)", at: 0)
+        return f
+    }()
+
+    func record(_ text: String) {
+        gestureLog.insert("\(Self.timeFormatter.string(from: Date()))  \(text)", at: 0)
         if gestureLog.count > 12 { gestureLog.removeLast() }
+    }
+
+    func reportTestGesture(_ text: String) {
+        testGestureCount += 1
+        testGesture = text
     }
 
     static func openAccessibilitySettings() {
@@ -80,5 +94,6 @@ struct AxisRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name): \(Int(angle * 180 / .pi)) degrees")
+        .accessibilityAddTraits([.isStaticText, .updatesFrequently])
     }
 }

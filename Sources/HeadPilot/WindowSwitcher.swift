@@ -6,9 +6,7 @@ import HeadPilotCore
 @_silgen_name("_AXUIElementGetWindow")
 private func _AXUIElementGetWindow(_ element: AXUIElement, _ id: UnsafeMutablePointer<CGWindowID>) -> AXError
 
-enum SwitchMode: String, CaseIterable {
-    case auto, displays, windows, spaces
-
+extension SwitchMode {
     var title: String {
         switch self {
         case .auto: return "Auto (windows, then displays, then Spaces)"
@@ -50,68 +48,39 @@ final class WindowSwitcher {
         DebugLog.log("        current=\(current.map(describe) ?? "nil")")
         for w in windows.prefix(12) { DebugLog.log("        window \(describe(w))") }
 
-        switch mode {
-        case .spaces:
+        let mouse = mouseLocation()
+        let action = SwitchPlanner.decide(
+            mode: mode,
+            windows: windows.map { .init(id: $0.id, centerX: $0.center.x, centerY: $0.center.y) },
+            current: current?.id,
+            mouse: (mouse.x, mouse.y),
+            displays: displays.map { .init(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height) },
+            direction: direction, skipWindows: skipWindows)
+        DebugLog.log("        → \(action)")
+
+        switch action {
+        case .window(let id):
+            guard let target = windows.first(where: { $0.id == id }) else { return nil }
+            focus(target)
+            if moveCursor { warpCursor(to: target.center) }
+            return NSRunningApplication(processIdentifier: target.pid)?.localizedName
+        case .display(let index, let windowID):
+            let screen = displays[index]
+            if let id = windowID, let w = windows.first(where: { $0.id == id }) {
+                focus(w)
+                if moveCursor { warpCursor(to: w.center) }
+            } else if moveCursor {
+                warpCursor(to: CGPoint(x: screen.midX, y: screen.midY))
+            }
+            return "Display \(index + 1)"
+        case .space:
             return switchSpace(direction: direction)
-        case .displays:
-            return switchDisplay(direction: direction, windows: windows, current: current, displays: displays)
-        case .windows:
-            if skipWindows { return switchSpace(direction: direction) }
-            return switchWithinDisplay(direction: direction, windows: windows, current: current, displays: displays)
-                ?? switchSpace(direction: direction)
-        case .auto:
-            let within = skipWindows ? nil
-                : switchWithinDisplay(direction: direction, windows: windows, current: current, displays: displays)
-            return within
-                ?? switchDisplay(direction: direction, windows: windows, current: current, displays: displays)
-                ?? switchSpace(direction: direction)
+        case .nothing:
+            return nil
         }
-    }
-
-    // MARK: - Windows
-
-    /// The windows on the display we're on, as a left-to-right row.
-    private func row(on screen: CGRect, _ windows: [Window]) -> [Window] {
-        windows.filter { screen.contains($0.center) }
-    }
-
-    private func displayIndex(of current: Window?, _ displays: [CGRect]) -> Int {
-        let reference = current?.center ?? mouseLocation()
-        return displays.firstIndex { $0.contains(reference) } ?? 0
-    }
-
-    /// Next window along the row on this display, or nil at the edge.
-    private func switchWithinDisplay(direction: Int, windows: [Window], current: Window?, displays: [CGRect]) -> String? {
-        guard !displays.isEmpty else { return nil }
-        let here = row(on: displays[displayIndex(of: current, displays)], windows)
-        let items = here.map { Strip.Item(id: $0.id, centerX: $0.center.x) }
-        let step = Strip.step(items: items, current: current?.id, fromX: mouseLocation().x, direction: direction)
-        DebugLog.log("        row=\(Strip.ordered(items).map(\.id)) step=\(step)")
-        guard case .window(let id) = step, let target = here.first(where: { $0.id == id }) else { return nil }
-        focus(target)
-        if moveCursor { warpCursor(to: target.center) }
-        return NSRunningApplication(processIdentifier: target.pid)?.localizedName
     }
 
     // MARK: - Displays
-
-    /// Moves to the display on that side, focusing its nearest window
-    /// (its left-most when moving right, its right-most when moving left). Nil if there's none.
-    private func switchDisplay(direction: Int, windows: [Window], current: Window?, displays: [CGRect]) -> String? {
-        guard displays.count > 1 else { return nil }
-        let target = displayIndex(of: current, displays) + direction
-        guard displays.indices.contains(target) else { return nil }
-        let screen = displays[target]
-        let there = row(on: screen, windows)
-        let items = there.map { Strip.Item(id: $0.id, centerX: $0.center.x) }
-        if let id = Strip.entry(items: items, direction: direction), let w = there.first(where: { $0.id == id }) {
-            focus(w)
-            if moveCursor { warpCursor(to: w.center) }
-        } else if moveCursor {
-            warpCursor(to: CGPoint(x: screen.midX, y: screen.midY))
-        }
-        return "Display \(target + 1)"
-    }
 
     private func activeDisplays() -> [CGRect] {
         var count: UInt32 = 0
