@@ -5,7 +5,9 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case general, switching, clicking, pointer, test, advanced
     var id: String { rawValue }
 
-    var title: String {
+    var title: String { L(englishTitle) }
+
+    private var englishTitle: String {
         switch self {
         case .general: return "General"
         case .switching: return "Switching"
@@ -16,7 +18,9 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         }
     }
 
-    var headline: String {
+    var headline: String { L(englishHeadline) }
+
+    private var englishHeadline: String {
         switch self {
         case .general: return "Your head,\nyour controls."
         case .switching: return "Look away,\nland there."
@@ -27,7 +31,9 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         }
     }
 
-    var intro: String {
+    var intro: String { L(englishIntro) }
+
+    private var englishIntro: String {
         switch self {
         case .general:
             return "Turn HeadPilot on or off, choose how sensitive it is, and check that everything is connected."
@@ -102,7 +108,7 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
                 .accessibilityLabel(s.title)
-                .accessibilityHint("Command \(i + 1)")
+                .accessibilityHint(String(format: L("Command %d"), i + 1))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             Spacer()
@@ -119,7 +125,7 @@ struct SettingsView: View {
         let ready = live.airpodsConnected && live.accessibilityTrusted && !settings.paused
         return HStack(spacing: 8) {
             Circle().fill(ready ? Theme.good : Theme.warn).frame(width: 7, height: 7)
-            Text(settings.paused ? "Paused" : (ready ? "Ready" : live.status))
+            Text(L(settings.paused ? "Paused" : (ready ? "Ready" : live.status)))
                 .font(Theme.small).foregroundStyle(Theme.muted)
         }
     }
@@ -152,8 +158,8 @@ struct SensitivityPicker: View {
                 Text("Less").font(Theme.small).foregroundStyle(Theme.muted).accessibilityHidden(true)
                 Slider(value: $settings.sensitivityLevel, in: 0...100, step: 1).tint(Theme.accent)
                     .accessibilityLabel("Gesture sensitivity")
-                    .accessibilityValue("\(Int(settings.sensitivityLevel)) out of 100")
-                    .accessibilityHint("Higher means gentler movements count")
+                    .accessibilityValue(String(format: L("%d out of 100"), Int(settings.sensitivityLevel)))
+                    .accessibilityHint(L("Higher means gentler movements count"))
                 Text("More").font(Theme.small).foregroundStyle(Theme.muted).accessibilityHidden(true)
                 Text("\(Int(settings.sensitivityLevel))").accessibilityHidden(true)
                     .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.muted)
@@ -193,6 +199,16 @@ private struct GeneralSection: View {
         SettingsGroup(title: "Gesture sensitivity") {
             Row(title: "How easily movements count", info: Help.sensitivity) { EmptyView() }
             SensitivityPicker(settings: settings)
+            SensitivityScale(settings: settings, live: live)
+        }
+
+        SettingsGroup(title: "Appearance and language") {
+            Row(title: "Appearance") {
+                TextTabs(label: "Appearance",
+                         options: [("System", AppearanceMode.system), ("Light", .light), ("Dark", .dark)],
+                         selection: $settings.appearance)
+            }
+            LanguageRow(live: live)
         }
 
         SettingsGroup(title: "Feedback") {
@@ -281,7 +297,7 @@ private struct ClickingSection: View {
     }
 
     private func legend(_ text: String) -> some View {
-        Text(text).font(Theme.display(17)).foregroundStyle(Theme.ink)
+        Text(L(text)).font(Theme.display(17)).foregroundStyle(Theme.ink)
     }
 }
 
@@ -345,12 +361,10 @@ private struct TestSection: View {
 
     var body: some View {
         SettingsGroup(title: "Head position") {
-            HeadPositionView(sample: live.sample)
-                .padding(18)
-                .background(Theme.paperDeep)
+            HeadVisualizer(sample: live.sample, settings: settings)
                 .padding(.top, 14)
-            Text(live.airpodsConnected ? "Move your head: the bars show how fast you're turning, nodding and tilting."
-                                       : "Waiting for AirPods…")
+            Text(L(live.airpodsConnected ? "The head mirrors yours. Each bar shows how far you've turned, nodded or tilted from center."
+                                         : "Waiting for AirPods…"))
                 .font(Theme.small).foregroundStyle(Theme.muted).padding(.top, 10)
         }
 
@@ -426,6 +440,28 @@ private struct AdvancedSection: View {
             Button("Reset", role: .destructive) { settings.resetToDefaults() }
         } message: {
             Text("Sensitivity, head pointer and every other option go back to their defaults.")
+        }
+    }
+}
+
+/// Language picker; a change applies after HeadPilot restarts.
+private struct LanguageRow: View {
+    @ObservedObject var live: LiveState
+    @State private var language = AppLanguage.current
+    private let original = AppLanguage.current
+
+    var body: some View {
+        Row(title: "Language", subtitle: language != original ? "Restart HeadPilot to switch language." : nil) {
+            HStack(spacing: 16) {
+                if language != original {
+                    Button(L("Restart")) { live.restart?() }.buttonStyle(InkButtonStyle())
+                }
+                Picker(L("Language"), selection: $language) {
+                    ForEach(AppLanguage.allCases) { Text(verbatim: $0.name).tag($0) }
+                }
+                .labelsHidden().pickerStyle(.menu).frame(width: 170)
+                .onChange(of: language) { _, new in new.apply() }
+            }
         }
     }
 }

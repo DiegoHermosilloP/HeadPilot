@@ -93,8 +93,8 @@ private final class TargetView: NSView {
             NSBezierPath(ovalIn: NSRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)).fill()
         }
 
-        let title = "Look straight at the target"
-        let subtitle = "Then nod, or press Space.  Esc to cancel."
+        let title = L("Look straight at the target")
+        let subtitle = L("Then nod, or press Space.  Esc to cancel.")
         draw(title, size: 28, weight: .semibold, y: c.y - 110, center: c.x)
         draw(subtitle, size: 17, weight: .regular, y: c.y - 145, center: c.x)
     }

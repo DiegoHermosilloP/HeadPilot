@@ -20,6 +20,9 @@ final class LiveState: ObservableObject {
     @Published var onboardingStep = 0
     static let tryItStep = 2
     @Published var launchAtLogin = false
+    /// Recent peak turning / nodding speed (rad/s), slowly decaying, for the sensitivity scale.
+    @Published var peakTurnRate = 0.0
+    @Published var peakNodRate = 0.0
 
     // Actions the windows can trigger (wired up by AppDelegate).
     var recalibrate: (() -> Void)?
@@ -28,6 +31,7 @@ final class LiveState: ObservableObject {
     var runOnboarding: (() -> Void)?
     var finishOnboarding: (() -> Void)?
     var setLaunchAtLogin: ((Bool) -> Void)?
+    var restart: (() -> Void)?
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -36,7 +40,7 @@ final class LiveState: ObservableObject {
     }()
 
     func record(_ text: String) {
-        gestureLog.insert("\(Self.timeFormatter.string(from: Date()))  \(text)", at: 0)
+        gestureLog.insert("\(Self.timeFormatter.string(from: Date()))  \(L(text))", at: 0)
         if gestureLog.count > 12 { gestureLog.removeLast() }
     }
 
@@ -51,49 +55,5 @@ final class LiveState: ObservableObject {
 
     static func openMotionSettings() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Motion")!)
-    }
-}
-
-/// The three live head-motion bars.
-struct HeadPositionView: View {
-    let sample: MotionSample
-
-    var body: some View {
-        VStack(spacing: 8) {
-            AxisRow(name: "Turn", angle: sample.yaw, rate: sample.yawRate)
-            AxisRow(name: "Nod", angle: sample.pitch, rate: sample.pitchRate)
-            AxisRow(name: "Tilt", angle: sample.roll, rate: sample.rollRate)
-        }
-    }
-}
-
-struct AxisRow: View {
-    let name: String
-    let angle: Double
-    let rate: Double
-
-    var body: some View {
-        HStack {
-            Text(name).frame(width: 40, alignment: .leading)
-            Text(String(format: "%+6.1f°", angle * 180 / .pi))
-                .font(.system(.body, design: .monospaced)).frame(width: 70, alignment: .trailing)
-                .foregroundStyle(.secondary)
-            GeometryReader { geo in
-                let w = geo.size.width
-                let x = CGFloat(max(-1, min(1, rate / 4))) * w / 2
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.paperDeep)
-                    Rectangle().fill(.secondary).frame(width: 1).offset(x: w / 2)
-                    Capsule().fill(abs(rate) > 0.5 ? Theme.accent : Theme.muted.opacity(0.5))
-                        .frame(width: abs(x)).offset(x: x < 0 ? w / 2 + x : w / 2)
-                }
-            }.frame(height: 8)
-            Text(String(format: "%+4.1f", rate))
-                .font(.system(.caption, design: .monospaced)).frame(width: 40, alignment: .trailing)
-                .foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name): \(Int(angle * 180 / .pi)) degrees")
-        .accessibilityAddTraits([.isStaticText, .updatesFrequently])
     }
 }

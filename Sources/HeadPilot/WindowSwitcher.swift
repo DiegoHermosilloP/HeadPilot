@@ -72,7 +72,7 @@ final class WindowSwitcher {
             } else if moveCursor {
                 warpCursor(to: CGPoint(x: screen.midX, y: screen.midY))
             }
-            return "Display \(index + 1)"
+            return String(format: L("Display %d"), index + 1)
         case .space:
             return switchSpace(direction: direction)
         case .nothing:
@@ -105,7 +105,7 @@ final class WindowSwitcher {
             e.post(tap: .cghidEventTap)
         }
         DebugLog.log("        → Space \(direction < 0 ? "left" : "right")")
-        return "Space"
+        return L("Space")
     }
 
     private func describe(_ r: CGRect) -> String {

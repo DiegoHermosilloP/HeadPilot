@@ -72,11 +72,11 @@ struct InfoButton: View {
         }
         .buttonStyle(.plain)
         .help("What's this?")
-        .accessibilityLabel("About \(title)")
+        .accessibilityLabel(String(format: L("About %@"), L(title)))
         .popover(isPresented: $shown, arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: 10) {
                 Eyebrow(text: title, mark: true)
-                Text(text)
+                Text(L(text))
                     .font(Theme.body)
                     .foregroundStyle(Theme.text)
                     .lineSpacing(3)
@@ -85,7 +85,6 @@ struct InfoButton: View {
             .padding(20)
             .frame(width: 320, alignment: .leading)
             .background(Theme.paper)
-            .environment(\.colorScheme, .light)
         }
     }
 }
@@ -102,12 +101,12 @@ struct RowLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Text(title).font(.system(size: 14)).foregroundStyle(Theme.text)
+                Text(L(title)).font(.system(size: 14)).foregroundStyle(Theme.text)
                     .accessibilityHidden(spokenByControl)
                 if let info { InfoButton(title: title, text: info) }
             }
             if let subtitle {
-                Text(subtitle).font(Theme.small).foregroundStyle(Theme.muted)
+                Text(L(subtitle)).font(Theme.small).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(spokenByControl)
             }
@@ -180,8 +179,8 @@ struct SettingToggle: View {
 
     var body: some View {
         Row(title: title, subtitle: subtitle, info: info, spokenByControl: true) {
-            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).tint(Theme.accent)
-                .accessibilityHint(subtitle ?? "")
+            Toggle(L(title), isOn: $isOn).labelsHidden().toggleStyle(.switch).tint(Theme.accent)
+                .accessibilityHint(subtitle.map(L) ?? "")
         }
     }
 }
@@ -198,9 +197,9 @@ struct SettingSlider: View {
         Row(title: title, subtitle: subtitle, info: info, spokenByControl: true) {
             HStack(spacing: 12) {
                 Slider(value: $value, in: range).tint(Theme.accent).frame(width: 200)
-                    .accessibilityLabel(title)
+                    .accessibilityLabel(L(title))
                     .accessibilityValue(format(value))
-                    .accessibilityHint(subtitle ?? "")
+                    .accessibilityHint(subtitle.map(L) ?? "")
                 Text(format(value))
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(Theme.muted)
@@ -224,13 +223,13 @@ struct StatusRow: View {
         Row(title: title, subtitle: ok ? nil : detail) {
             if let fix, !ok {
                 ArrowLink(title: fix.title, action: fix.run)
-                    .accessibilityLabel("\(fix.title) \(title)")
+                    .accessibilityLabel("\(L(fix.title)) \(L(title))")
             } else {
                 HStack(spacing: 8) {
                     Circle()
                         .fill(ok ? Theme.good : (pending ? Theme.muted.opacity(0.4) : Theme.warn))
                         .frame(width: 7, height: 7)
-                    Text(ok ? detail : (pending ? "Not yet" : "Needed")).font(Theme.small).foregroundStyle(Theme.muted)
+                    Text(L(ok ? detail : (pending ? "Not yet" : "Needed"))).font(Theme.small).foregroundStyle(Theme.muted)
                 }
             }
         }

@@ -12,7 +12,7 @@ extension AppDelegate {
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.isMovableByWindowBackground = true
-        w.appearance = NSAppearance(named: .aqua)   // the design is light-only
+        w.appearance = settings.appearance.nsAppearance
         w.backgroundColor = NSColor(Theme.paper)
         w.isReleasedWhenClosed = false
         w.setContentSize(size)

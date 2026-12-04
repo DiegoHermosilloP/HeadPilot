@@ -25,6 +25,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/HeadPilot"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
 
 # Signing: a stable certificate lets macOS keep the Accessibility permission across rebuilds.
 # Uses $SIGN_IDENTITY if set, else the first "Apple Development" certificate, else ad-hoc.

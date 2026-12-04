@@ -76,6 +76,7 @@ AirPods ──CMHeadphoneMotionManager──▶ MotionService ──samples─�
   scripts/build-app.sh --debug
   open -n --env HEADPILOT_SNAPSHOT=/tmp/headpilot-shots build/HeadPilot.app
   ```
+  Add `--env HEADPILOT_SNAPSHOT_AX=1` for the accessibility-tree text dumps, and `--args -appearance dark -AppleLanguages "(es)"` to check another appearance or language.
 - **Energy use**: `scripts/measure-energy.sh 60` prints average CPU and Energy Impact (as in Activity Monitor).
 - **App icon**: `swift scripts/make-icon.swift` redraws `Resources/AppIcon.icns`.
 

@@ -13,7 +13,7 @@ extension AppDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let status = NSMenuItem(title: settings.paused ? "HeadPilot is paused" : live.status, action: nil, keyEquivalent: "")
+        let status = NSMenuItem(title: L(settings.paused ? "HeadPilot is paused" : live.status), action: nil, keyEquivalent: "")
         status.isEnabled = false
         menu.addItem(status)
         if !live.accessibilityTrusted || live.motionPermission == .denied {
@@ -46,14 +46,14 @@ extension AppDelegate {
     }
 
     func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
-        let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        let i = NSMenuItem(title: L(title), action: action, keyEquivalent: key)
         i.target = action == #selector(NSApplication.terminate(_:)) ? NSApp : self
         return i
     }
 
     func toggle(_ title: String, _ on: Bool, _ action: Selector, key: String = "",
                         modifiers: NSEvent.ModifierFlags = []) -> NSMenuItem {
-        let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        let i = NSMenuItem(title: L(title), action: action, keyEquivalent: key)
         i.keyEquivalentModifierMask = modifiers
         i.target = self
         i.state = on ? .on : .off
@@ -80,14 +80,14 @@ extension AppDelegate {
         main.addItem(appItem)
 
         let fileItem = NSMenuItem(), fileMenu = NSMenu(title: "File")
-        fileMenu.addItem(NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        fileMenu.addItem(NSMenuItem(title: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
         fileItem.submenu = fileMenu
         main.addItem(fileItem)
 
         let editItem = NSMenuItem(), editMenu = NSMenu(title: "Edit")
         for (title, action, key) in [("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
                                      ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")] {
-            editMenu.addItem(NSMenuItem(title: title, action: action, keyEquivalent: key))
+            editMenu.addItem(NSMenuItem(title: L(title), action: action, keyEquivalent: key))
         }
         editItem.submenu = editMenu
         main.addItem(editItem)

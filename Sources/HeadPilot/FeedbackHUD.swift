@@ -36,7 +36,7 @@ final class FeedbackHUD {
     }
 
     func show(_ text: String) {
-        label.stringValue = text
+        label.stringValue = L(text)
         let width = max(90, label.intrinsicContentSize.width + 32)
         // NSEvent.mouseLocation is in Cocoa coordinates (bottom-left origin), which is what NSPanel wants.
         let m = NSEvent.mouseLocation

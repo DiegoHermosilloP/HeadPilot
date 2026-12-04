@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let hotKeys = HotKeys()
     var cancellables = Set<AnyCancellable>()
     var lastUIUpdate: TimeInterval = 0
+    var peakTurn = 0.0
+    var peakNod = 0.0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         DebugLog.enabled = settings.diagnosticsEnabled
@@ -77,6 +79,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         live.runOnboarding = { [weak self] in self?.showOnboarding() }
         live.finishOnboarding = { [weak self] in self?.finishOnboarding() }
         live.setLaunchAtLogin = { [weak self] on in self?.setLaunchAtLogin(on) }
+        live.restart = {
+            // Start a fresh copy a moment after this one quits (a new language applies at launch).
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/sh")
+            p.arguments = ["-c", "sleep 0.6; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+            try? p.run()
+            NSApp.terminate(nil)
+        }
         live.launchAtLogin = SMAppService.mainApp.status == .enabled
         DebugLog.log("windows at launch: " + switcher.visibleWindows().map {
             "\(NSRunningApplication(processIdentifier: $0.pid)?.localizedName ?? "?") \(Int($0.bounds.width))x\(Int($0.bounds.height))"
@@ -118,6 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pointer.lock.dwell = settings.pointerDwell
             pointer.lock.slack = settings.pointerLockSlack
             DebugLog.enabled = settings.diagnosticsEnabled
+            for w in [settingsWindow, onboardingWindow] { w?.appearance = settings.appearance.nsAppearance }
             updateMotionStream()
             pointerEnabledChanged()
             updateIcon()
@@ -131,9 +142,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let onboarding = onboardingWindow?.isVisible == true
         // Only the setup's "give it a try" step holds gestures back; on any other step HeadPilot works normally.
         let tryingGestures = onboarding && live.onboardingStep == LiveState.tryItStep
-        let showingLive = tryingGestures || (settingsWindow?.isVisible == true && nav.section == .test)
-        if showingLive, s.time - lastUIUpdate > 1.0 / 30 {
-            live.sample = s
+        let settingsOpen = settingsWindow?.isVisible == true
+        let showingLive = tryingGestures || (settingsOpen && nav.section == .test)
+        let showingSpeeds = settingsOpen && nav.section == .general
+        if showingSpeeds {
+            // Hold each peak briefly, then let it fall, so a quick gesture stays readable on the scale.
+            peakTurn = max(abs(s.yawRate), peakTurn * 0.96)
+            peakNod = max(abs(s.pitchRate), abs(s.rollRate), peakNod * 0.96)
+        }
+        if (showingLive || showingSpeeds), s.time - lastUIUpdate > 1.0 / 30 {
+            if showingLive { live.sample = s }
+            if showingSpeeds { live.peakTurnRate = peakTurn; live.peakNodRate = peakNod }
             lastUIUpdate = s.time
         }
 
@@ -161,10 +180,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if tryingGestures {
             switch g {
             case .flickLeft, .flickRight:
-                live.reportTestGesture(String(format: "Flick %@ · %.0f°", g == .flickLeft ? "left" : "right",
+                live.reportTestGesture(String(format: L(g == .flickLeft ? "Flick left · %.0f°" : "Flick right · %.0f°"),
                                               detector.lastFlickAngle * 180 / .pi))
-            case .nod: live.reportTestGesture("Nod")
-            case .tiltLeft, .tiltRight: live.reportTestGesture("Tilt")
+            case .nod: live.reportTestGesture(L("Nod"))
+            case .tiltLeft, .tiltRight: live.reportTestGesture(L("Tilt"))
             }
             return
         }
@@ -190,7 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let big = settings.bigTurnEnabled && degrees >= settings.bigTurnAngle
             let arrow = big ? (dir < 0 ? "⏪" : "⏩") : (dir < 0 ? "◀︎" : "▶︎")
             let what = switcher.switchFocus(direction: dir, mode: settings.switchMode, skipWindows: big)
-            text = "\(arrow) \(what ?? "nothing there")"
+            text = "\(arrow) \(what ?? L("nothing there"))"
             live.record(String(format: "%@  (%.0f°%@)", text!, degrees, big ? ", big turn" : ""))
             if settings.showFeedback { hud.show(text!) }
             if settings.playSounds { NSSound(named: "Pop")?.play() }
@@ -225,7 +244,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if recorder.isRecording {
             recorder.end()
             live.recording = false
-            hud.show("Recording saved (\(recorder.sampleCount) samples)")
+            hud.show(String(format: L("Recording saved (%d samples)"), recorder.sampleCount))
             DebugLog.log("recording saved  samples=\(recorder.sampleCount)")
         } else {
             recorder.begin()

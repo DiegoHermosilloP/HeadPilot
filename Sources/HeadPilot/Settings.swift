@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Combine
 import HeadPilotCore
@@ -36,6 +37,8 @@ final class Settings: ObservableObject {
     @Published var showFeedback: Bool = false { didSet { save(showFeedback, "showFeedback") } }
     /// Writes movements, gestures and switching decisions to ~/Library/Logs/HeadPilot.log.
     @Published var diagnosticsEnabled: Bool = false { didSet { save(diagnosticsEnabled, "diagnosticsEnabled") } }
+    /// System (follow macOS), Light or Dark, for HeadPilot's own windows.
+    @Published var appearance: AppearanceMode = .system { didSet { save(appearance.rawValue, "appearance") } }
     @Published var playSounds: Bool = false { didSet { save(playSounds, "playSounds") } }
 
     private static let defaults: [String: Any] = [
@@ -65,6 +68,7 @@ final class Settings: ObservableObject {
         "showFeedback": true,
         "playSounds": false,
         "diagnosticsEnabled": false,
+        "appearance": AppearanceMode.system.rawValue,
     ]
 
     /// True while values are being read from disk: don't write them straight back,
@@ -124,6 +128,7 @@ final class Settings: ObservableObject {
         showFeedback = d.bool(forKey: "showFeedback")
         playSounds = d.bool(forKey: "playSounds")
         diagnosticsEnabled = d.bool(forKey: "diagnosticsEnabled")
+        appearance = AppearanceMode(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
     }
 
     var gestureConfig: GestureConfig {
@@ -158,5 +163,18 @@ final class Settings: ObservableObject {
     /// "Low", "Medium", "High", or "Custom (72)".
     var sensitivityName: String {
         Sensitivity.matching(level: sensitivityLevel)?.rawValue.capitalized ?? "Custom (\(Int(sensitivityLevel.rounded())))"
+    }
+}
+
+enum AppearanceMode: String, CaseIterable {
+    case system, light, dark
+
+    /// nil = follow macOS.
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        }
     }
 }

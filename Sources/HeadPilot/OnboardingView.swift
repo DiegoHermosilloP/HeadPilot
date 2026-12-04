@@ -53,7 +53,7 @@ struct OnboardingView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: step)
         .onChange(of: live.testGestureCount) { _, _ in
             // Tell VoiceOver users what was detected on the "give it a try" step (repeats too).
-            if let g = live.testGesture { AccessibilityNotification.Announcement("Detected: \(g)").post() }
+            if let g = live.testGesture { AccessibilityNotification.Announcement(String(format: L("Detected: %@"), g)).post() }
         }
         .onChange(of: step) { _, new in live.onboardingStep = new }
         .onAppear { live.onboardingStep = step }
@@ -108,17 +108,14 @@ struct OnboardingView: View {
     private var tryIt: some View {
         VStack(alignment: .leading, spacing: 20) {
             Headline(text: "Put your AirPods in.\nGive it a try.", size: 40)
-            Text(live.airpodsConnected
+            Text(L(live.airpodsConnected
                  ? "Turn your head quickly to one side and back, or nod. Nothing will be switched or clicked yet."
-                 : "Waiting for your AirPods. Make sure they're connected to this Mac.")
+                 : "Waiting for your AirPods. Make sure they're connected to this Mac."))
                 .font(Theme.body).foregroundStyle(Theme.muted).lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
-            HeadPositionView(sample: live.sample)
-                .padding(16)
-                .background(Theme.paperDeep)
             HStack(spacing: 10) {
                 Circle().fill(live.testGesture == nil ? Theme.muted.opacity(0.4) : Theme.pop).frame(width: 8, height: 8)
-                Text(live.testGesture ?? "Waiting for a gesture…")
+                Text(live.testGesture ?? L("Waiting for a gesture…"))
                     .font(Theme.display(20)).foregroundStyle(live.testGesture == nil ? Theme.muted : Theme.ink)
                     .id(live.testGestureCount)       // a repeat of the same gesture still visibly refreshes
                     .transition(.opacity)
@@ -178,7 +175,7 @@ struct OnboardingView: View {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(n).font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(Theme.pop)
                     .accessibilityHidden(true)
-                (Text(bold).foregroundStyle(Theme.ink) + Text(" " + rest).foregroundStyle(Theme.muted))
+                (Text(L(bold)).foregroundStyle(Theme.ink) + Text(" " + L(rest)).foregroundStyle(Theme.muted))
                     .font(Theme.body)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,7 +213,19 @@ struct OnboardingView: View {
     }
 
     /// Right-hand panel: a calm pale-blue field with one symbol per step.
-    private var artwork: some View {
+    @ViewBuilder private var artwork: some View {
+        if step == LiveState.tryItStep {
+            // The "give it a try" step uses the panel for the live head instead of a picture.
+            HeadVisualizer(sample: live.sample, settings: settings, vertical: true)
+                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.paperDeep)
+        } else {
+            artworkPicture
+        }
+    }
+
+    private var artworkPicture: some View {
         let symbol = ["", "lock.shield", "waveform.path", "slider.horizontal.3", "checkmark"][step]
         return ZStack {
             Theme.paperDeep

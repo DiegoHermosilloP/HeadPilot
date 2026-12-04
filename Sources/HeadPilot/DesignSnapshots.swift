@@ -9,6 +9,13 @@ import ApplicationServices
 ///     open -n --env HEADPILOT_SNAPSHOT=/tmp/shots build/HeadPilot.app
 extension AppDelegate {
 
+    static func firstScrollView(in view: NSView?) -> NSScrollView? {
+        guard let view else { return nil }
+        if let s = view as? NSScrollView { return s }
+        for sub in view.subviews { if let s = firstScrollView(in: sub) { return s } }
+        return nil
+    }
+
     /// Walks a window the way VoiceOver does: through the system accessibility API, as a client.
     static func dumpAccessibility(windowTitle: String) -> [String] {
         func attr(_ el: AXUIElement, _ name: String) -> CFTypeRef? {
@@ -42,6 +49,21 @@ extension AppDelegate {
         var jobs: [(String, () -> NSWindow?)] = SettingsSection.allCases.map { section in
             ("settings-\(section.rawValue)", { [unowned self] in self.openSettings(section); return self.settingsWindow })
         }
+        // Lower half of each Settings page (scrolled down), since pages are taller than the window.
+        jobs += SettingsSection.allCases.map { section in
+            ("settings-\(section.rawValue)-lower", { [unowned self] in
+                self.openSettings(section)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    if let scroll = Self.firstScrollView(in: self.settingsWindow?.contentView) {
+                        let docHeight = scroll.documentView?.frame.height ?? 0
+                        let y = max(0, docHeight - scroll.contentView.bounds.height)
+                        scroll.contentView.scroll(to: NSPoint(x: 0, y: scroll.documentView?.isFlipped == false ? 0 : y))
+                        scroll.reflectScrolledClipView(scroll.contentView)
+                    }
+                }
+                return self.settingsWindow
+            })
+        }
         for step in 0..<5 {
             jobs.append(("onboarding-\(step + 1)", { [unowned self] in
                 self.onboardingWindow?.close()
@@ -68,6 +90,11 @@ extension AppDelegate {
                 // What VoiceOver sees: the window's accessibility tree as text. The query has to come
                 // from another thread, because the main thread is the one answering it.
                 let title = window?.title ?? ""
+                // The accessibility dump is slow and opt-in: HEADPILOT_SNAPSHOT_AX=1.
+                guard ProcessInfo.processInfo.environment["HEADPILOT_SNAPSHOT_AX"] == "1" else {
+                    run(i + 1)
+                    return
+                }
                 DispatchQueue.global().async {
                     _ = Self.dumpAccessibility(windowTitle: title)   // first pass wakes SwiftUI's tree up
                     Thread.sleep(forTimeInterval: 0.5)
