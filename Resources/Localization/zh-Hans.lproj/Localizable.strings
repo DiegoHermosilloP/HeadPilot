@@ -269,3 +269,34 @@
 "%d out of 100" = "%d / 100";
 "Same as macOS" = "与 macOS 相同";
 "Appearance and language" = "外观与语言";
+
+/* Eye click */
+"Eye click (camera)" = "眼睛点按（摄像头）";
+"Close your eyes to click" = "闭眼即可点按";
+"Rest the cursor on something, then close your eyes for a moment. Uses the camera; nothing is recorded or sent." = "让指针停在某处，然后闭眼片刻。会使用摄像头；不会录制或发送任何内容。";
+"Uses the Mac's camera to see when you close your eyes. Rest the cursor on something until the ring appears, then close your eyes until the ring fills: that's a click. Open them early to cancel.\n\nNormal blinks are too short to count, and blinks while the cursor is moving are ignored. Frames are analyzed on this Mac and never saved or sent. The camera is only on while this is turned on." = "使用 Mac 的摄像头来判断你何时闭眼。让指针停在某处直到出现圆环，然后闭眼直到圆环填满：这就是一次点按。提前睁眼即可取消。\n\n正常眨眼时间太短，不会被识别；指针移动时的眨眼也会被忽略。画面只在这台 Mac 上分析，绝不会保存或发送。只有开启此功能时摄像头才会工作。";
+"How long to keep your eyes closed for a click. Natural blinks last about 0.1 to 0.4 seconds, so stay above that." = "点按时需要闭眼多久。自然眨眼大约持续 0.1 到 0.4 秒，所以请设得比这更长。";
+"Camera" = "摄像头";
+"Camera off" = "摄像头已关闭";
+"Camera access needed" = "需要摄像头访问权限";
+"Camera access denied" = "摄像头访问被拒绝";
+"No camera found" = "未找到摄像头";
+"Looking for your face" = "正在寻找你的脸";
+"Tracking your eyes" = "正在追踪你的眼睛";
+"Wink to click" = "眨单眼点按";
+"Left wink clicks, right wink right-clicks." = "眨左眼点按，眨右眼右键点按。";
+"Eye click" = "眼睛点按";
+"Eyes closed for" = "闭眼时长";
+"Swap wink sides" = "交换眨眼的左右";
+"If a left wink acts as a right wink." = "如果眨左眼被当成了眨右眼。";
+"Eyes" = "眼睛";
+"Left eye" = "左眼";
+"Right eye" = "右眼";
+"Keep your eyes closed…" = "请保持闭眼…";
+"Eyes open" = "眼睛睁开";
+"Closed" = "闭";
+"Open" = "睁";
+"Long blink" = "长时间闭眼";
+"Left wink" = "眨左眼";
+"Right wink" = "眨右眼";
+"ignored, rest on a spot first" = "已忽略，请先让指针停住";

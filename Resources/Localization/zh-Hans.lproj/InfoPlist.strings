@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "HeadPilot 仅在“眼睛点按”中使用摄像头，用来判断你何时闭眼。画面只保留在这台 Mac 上，绝不会保存或发送。";
+"NSMotionUsageDescription" = "HeadPilot 读取 AirPods 的头部动作，让你无需动手即可切换窗口和点按。";

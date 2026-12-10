@@ -9,6 +9,7 @@ Control your Mac with head movements from your AirPods: flick your head to jump 
 | Nod (down-and-up or up-and-down) | Left click, two nods = double click |
 | Tilt ear toward shoulder and back | Right click |
 | **Head Pointer mode** (⌃⌥M): turn / look up-down | Move the mouse cursor (⌃⌥C to recalibrate) |
+| **Eye click** (camera, optional): rest the cursor, then close your eyes ~0.5 s | Click the spot (optionally: wink left = click, wink right = right-click) |
 | ⌃⌥P | Pause / resume |
 
 Clicking is **off by default**. Turn it on from the menu bar icon or in Settings → Clicking.
@@ -67,6 +68,15 @@ AirPods ──CMHeadphoneMotionManager──▶ MotionService ──samples─�
 
 - `Sources/HeadPilotCore/Gestures.swift`: pure gesture logic. Each axis looks for short, fast *strokes* (rotation speed integrated into an angle). A **flick** is a quick yaw stroke followed by a cooldown, so turning back to centre doesn't trigger the other direction. A **nod** or **tilt** is a quick stroke that has to come back near its start, and by default it must begin from stillness.
 - `Sources/HeadPilot/`: the menu bar app: motion input, window and display switching, click synthesis, feedback bubble, settings and live monitor.
+
+## Eye click
+
+An optional click method in Settings → Clicking, off by default. It uses the Mac's camera and Apple's Vision face landmarks to measure how open each eye is, relative to your own open-eye level (learned automatically, so no calibration is needed).
+
+- **Long blink** (eyes closed ~0.5 s, adjustable) = click. Natural blinks (0.1–0.4 s), natural double blinks, resting your eyes (over 2.5 s) and looking down are ignored.
+- **Winks** (optional): left = click, right = right-click. A wink that turns into a blink counts as a blink.
+- **Only while the cursor rests on something**: the ring appears, fills while your eyes are closed, and the click lands on that spot. Blinks while the cursor moves don't count. Works with the head pointer, a mouse or a trackpad.
+- Frames are analyzed in memory and never saved or sent. The camera is only on while Eye click is enabled and HeadPilot isn't paused. Motion recordings (⌃⌥R) also save eye readings to `~/Library/Logs/HeadPilot-eyes.csv` for tuning.
 
 ## Developer tools
 

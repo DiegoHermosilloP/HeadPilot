@@ -27,9 +27,20 @@ final class LockRing {
         panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { $0.duration = 0.15; panel.animator().alphaValue = 1 }
     }
+
+    /// 0…1: fills the ring while an eye gesture is under way (0 = empty).
+    func setProgress(_ progress: Double) {
+        guard let view = panel.contentView as? RingView, abs(view.progress - progress) > 0.01 else { return }
+        view.progress = progress
+        view.needsDisplay = true
+    }
+
+    var isShowing: Bool { panel.isVisible }
 }
 
 private final class RingView: NSView {
+    var progress: Double = 0
+
     override func draw(_ dirtyRect: NSRect) {
         let r = bounds.insetBy(dx: 4, dy: 4)
         let path = NSBezierPath(ovalIn: r)
@@ -40,5 +51,16 @@ private final class RingView: NSView {
         inner.lineWidth = 2
         NSColor.controlAccentColor.setStroke()
         inner.stroke()
+        if progress > 0 {
+            // Pink arc that fills clockwise from the top; when it's full, the click happens.
+            let c = NSPoint(x: bounds.midX, y: bounds.midY)
+            let arc = NSBezierPath()
+            arc.appendArc(withCenter: c, radius: r.width / 2 + 0.5, startAngle: 90,
+                          endAngle: 90 - 360 * CGFloat(min(progress, 1)), clockwise: true)
+            arc.lineWidth = 4
+            arc.lineCapStyle = .round
+            NSColor(red: 1, green: 0.36, blue: 0.68, alpha: 1).setStroke()
+            arc.stroke()
+        }
     }
 }

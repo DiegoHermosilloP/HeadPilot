@@ -269,3 +269,34 @@
 "%d out of 100" = "%d de 100";
 "Same as macOS" = "Igual que macOS";
 "Appearance and language" = "Apariencia e idioma";
+
+/* Eye click */
+"Eye click (camera)" = "Clic con los ojos (cámara)";
+"Close your eyes to click" = "Cierra los ojos para hacer clic";
+"Rest the cursor on something, then close your eyes for a moment. Uses the camera; nothing is recorded or sent." = "Deja el cursor quieto sobre algo y luego cierra los ojos un momento. Usa la cámara; no se graba ni se envía nada.";
+"Uses the Mac's camera to see when you close your eyes. Rest the cursor on something until the ring appears, then close your eyes until the ring fills: that's a click. Open them early to cancel.\n\nNormal blinks are too short to count, and blinks while the cursor is moving are ignored. Frames are analyzed on this Mac and never saved or sent. The camera is only on while this is turned on." = "Usa la cámara del Mac para ver cuándo cierras los ojos. Deja el cursor quieto sobre algo hasta que aparezca el anillo y luego cierra los ojos hasta que se llene: eso es un clic. Ábrelos antes para cancelar.\n\nLos parpadeos normales son demasiado cortos para contar, y los que haces mientras el cursor se mueve se ignoran. Las imágenes se analizan en este Mac y nunca se guardan ni se envían. La cámara solo está encendida mientras esto esté activado.";
+"How long to keep your eyes closed for a click. Natural blinks last about 0.1 to 0.4 seconds, so stay above that." = "Cuánto tiempo mantener los ojos cerrados para hacer clic. Los parpadeos naturales duran entre 0,1 y 0,4 segundos, así que quédate por encima.";
+"Camera" = "Cámara";
+"Camera off" = "Cámara apagada";
+"Camera access needed" = "Se necesita acceso a la cámara";
+"Camera access denied" = "Acceso a la cámara denegado";
+"No camera found" = "No se encontró ninguna cámara";
+"Looking for your face" = "Buscando tu cara";
+"Tracking your eyes" = "Siguiendo tus ojos";
+"Wink to click" = "Guiñar para hacer clic";
+"Left wink clicks, right wink right-clicks." = "Guiño izquierdo: clic; guiño derecho: clic derecho.";
+"Eye click" = "Clic con los ojos";
+"Eyes closed for" = "Ojos cerrados durante";
+"Swap wink sides" = "Intercambiar lados del guiño";
+"If a left wink acts as a right wink." = "Si un guiño izquierdo actúa como uno derecho.";
+"Eyes" = "Ojos";
+"Left eye" = "Ojo izquierdo";
+"Right eye" = "Ojo derecho";
+"Keep your eyes closed…" = "Mantén los ojos cerrados…";
+"Eyes open" = "Ojos abiertos";
+"Closed" = "Cerrado";
+"Open" = "Abierto";
+"Long blink" = "Parpadeo largo";
+"Left wink" = "Guiño izquierdo";
+"Right wink" = "Guiño derecho";
+"ignored, rest on a spot first" = "ignorado, primero deja el cursor quieto";

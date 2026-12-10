@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "HeadPilot nutzt die Kamera nur für den Augenklick, um zu sehen, wann du die Augen schließt. Die Bilder bleiben auf diesem Mac und werden nie gespeichert oder gesendet.";
+"NSMotionUsageDescription" = "HeadPilot liest die Kopfbewegungen deiner AirPods, um freihändig Fenster zu wechseln und zu klicken.";

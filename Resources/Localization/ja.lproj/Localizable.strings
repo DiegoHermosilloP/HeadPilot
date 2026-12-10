@@ -269,3 +269,34 @@
 "%d out of 100" = "%d / 100";
 "Same as macOS" = "macOSと同じ";
 "Appearance and language" = "外観と言語";
+
+/* Eye click */
+"Eye click (camera)" = "目でクリック（カメラ）";
+"Close your eyes to click" = "目を閉じてクリック";
+"Rest the cursor on something, then close your eyes for a moment. Uses the camera; nothing is recorded or sent." = "カーソルを何かの上で止めてから、少しの間目を閉じます。カメラを使いますが、何も記録・送信されません。";
+"Uses the Mac's camera to see when you close your eyes. Rest the cursor on something until the ring appears, then close your eyes until the ring fills: that's a click. Open them early to cancel.\n\nNormal blinks are too short to count, and blinks while the cursor is moving are ignored. Frames are analyzed on this Mac and never saved or sent. The camera is only on while this is turned on." = "Macのカメラで、目を閉じたことを検出します。リングが表示されるまでカーソルを何かの上で止め、リングが満ちるまで目を閉じるとクリックになります。途中で目を開けるとキャンセルされます。\n\n普通のまばたきは短すぎるため認識されず、カーソルが動いている間のまばたきも無視されます。映像はこのMac上で解析され、保存や送信は一切されません。カメラはこの機能がオンの間だけ使われます。";
+"How long to keep your eyes closed for a click. Natural blinks last about 0.1 to 0.4 seconds, so stay above that." = "クリックのために目を閉じておく時間。自然なまばたきは0.1〜0.4秒ほどなので、それより長くしてください。";
+"Camera" = "カメラ";
+"Camera off" = "カメラ オフ";
+"Camera access needed" = "カメラへのアクセスが必要です";
+"Camera access denied" = "カメラへのアクセスが拒否されました";
+"No camera found" = "カメラが見つかりません";
+"Looking for your face" = "顔を探しています";
+"Tracking your eyes" = "目を追跡中";
+"Wink to click" = "ウインクでクリック";
+"Left wink clicks, right wink right-clicks." = "左ウインクでクリック、右ウインクで右クリック。";
+"Eye click" = "目でクリック";
+"Eyes closed for" = "目を閉じる時間";
+"Swap wink sides" = "ウインクの左右を入れ替える";
+"If a left wink acts as a right wink." = "左ウインクが右ウインクとして動作する場合。";
+"Eyes" = "目";
+"Left eye" = "左目";
+"Right eye" = "右目";
+"Keep your eyes closed…" = "目を閉じたままにしてください…";
+"Eyes open" = "目が開いています";
+"Closed" = "閉";
+"Open" = "開";
+"Long blink" = "長いまばたき";
+"Left wink" = "左ウインク";
+"Right wink" = "右ウインク";
+"ignored, rest on a spot first" = "無視されました。先にカーソルを止めてください";

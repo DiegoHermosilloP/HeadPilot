@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "HeadPilotは「目でクリック」のためだけにカメラを使い、目を閉じたことを検出します。映像はこのMacにとどまり、保存や送信はされません。";
+"NSMotionUsageDescription" = "HeadPilotはAirPodsの頭の動きを読み取り、手を使わずにウインドウの切り替えやクリックを行います。";

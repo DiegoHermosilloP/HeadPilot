@@ -288,10 +288,34 @@ private struct ClickingSection: View {
         Text("Clicks use the gesture sensitivity from General.")
             .font(Theme.small).foregroundStyle(Theme.muted).padding(.top, 14)
 
+        SettingsGroup(title: "Eye click (camera)") {
+            SettingToggle(title: "Close your eyes to click",
+                          subtitle: "Rest the cursor on something, then close your eyes for a moment. Uses the camera; nothing is recorded or sent.",
+                          info: Help.eyeClick, isOn: $settings.eyeClickEnabled)
+            if settings.eyeClickEnabled {
+                StatusRow(title: "Camera", ok: live.eyeStatus == EyeTracker.Status.tracking.rawValue,
+                          detail: live.eyeStatus,
+                          fix: live.eyeStatus == EyeTracker.Status.denied.rawValue
+                            ? ("Allow", LiveState.openCameraSettings) : nil,
+                          pending: live.eyeStatus != EyeTracker.Status.denied.rawValue)
+                SettingToggle(title: "Wink to click", subtitle: "Left wink clicks, right wink right-clicks.",
+                              isOn: $settings.eyeWinks)
+                EyeReadingView(live: live, settings: settings).padding(.vertical, 14)
+            }
+        }
+
         AdvancedDisclosure {
             SettingsGroup(title: "Accidental clicks") {
                 SettingToggle(title: "Still head first", subtitle: "Ignore nods that come straight out of other movement.",
                               info: Help.stillness, isOn: $settings.requireStillness)
+            }
+            if settings.eyeClickEnabled {
+                SettingsGroup(title: "Eye click") {
+                    SettingSlider(title: "Eyes closed for", info: Help.eyeBlinkTime, value: $settings.eyeBlinkTime,
+                                  range: 0.3...1.5, format: { String(format: "%.1f s", $0) })
+                    SettingToggle(title: "Swap wink sides", subtitle: "If a left wink acts as a right wink.",
+                                  isOn: $settings.swapWinkSides)
+                }
             }
         }
     }
@@ -366,6 +390,12 @@ private struct TestSection: View {
             Text(L(live.airpodsConnected ? "The head mirrors yours. Each bar shows how far you've turned, nodded or tilted from center."
                                          : "Waiting for AirPods…"))
                 .font(Theme.small).foregroundStyle(Theme.muted).padding(.top, 10)
+        }
+
+        if settings.eyeClickEnabled {
+            SettingsGroup(title: "Eyes") {
+                EyeReadingView(live: live, settings: settings).padding(.vertical, 14)
+            }
         }
 
         SettingsGroup(title: "Recent gestures") {
@@ -462,6 +492,46 @@ private struct LanguageRow: View {
                 .labelsHidden().pickerStyle(.menu).frame(width: 170)
                 .onChange(of: language) { _, new in new.apply() }
             }
+        }
+    }
+}
+
+/// Live openness of each eye, with the "closed" line, and the long-blink progress.
+struct EyeReadingView: View {
+    @ObservedObject var live: LiveState
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            eyeBar("Left eye", live.eyeOpenness.left)
+            eyeBar("Right eye", live.eyeOpenness.right)
+            HStack(spacing: 8) {
+                Circle().fill(live.eyeProgress > 0 ? Theme.pop : Theme.muted.opacity(0.4)).frame(width: 7, height: 7)
+                Text(L(!live.eyeFace ? "Looking for your face" : (live.eyeProgress > 0 ? "Keep your eyes closed…" : "Eyes open")))
+                    .font(Theme.small).foregroundStyle(Theme.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func eyeBar(_ title: String, _ value: Double) -> some View {
+        let v = max(0, min(1.2, live.eyeFace ? value : 0))
+        let closedLine = EyeGestureConfig().closedBelow / 1.2
+        return HStack(spacing: 12) {
+            Text(L(title)).font(.system(size: 13)).foregroundStyle(Theme.text).frame(width: 90, alignment: .leading)
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.paperDeep).frame(height: 10)
+                    Capsule().fill(value < EyeGestureConfig().closedBelow ? Theme.pop : Theme.accent)
+                        .frame(width: w * CGFloat(v / 1.2), height: 10)
+                    Rectangle().fill(Theme.ink.opacity(0.5)).frame(width: 1, height: 16).offset(x: w * CGFloat(closedLine))
+                }
+                .animation(.linear(duration: 1.0 / 20), value: v)
+            }
+            .frame(height: 16)
+            Text(L(value < EyeGestureConfig().closedBelow && live.eyeFace ? "Closed" : "Open"))
+                .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.muted).frame(width: 60, alignment: .trailing)
         }
     }
 }

@@ -269,3 +269,34 @@
 "%d out of 100" = "%d sur 100";
 "Same as macOS" = "Comme macOS";
 "Appearance and language" = "Apparence et langue";
+
+/* Eye click */
+"Eye click (camera)" = "Clic des yeux (caméra)";
+"Close your eyes to click" = "Fermer les yeux pour cliquer";
+"Rest the cursor on something, then close your eyes for a moment. Uses the camera; nothing is recorded or sent." = "Laissez le curseur immobile sur un élément, puis fermez les yeux un instant. Utilise la caméra ; rien n’est enregistré ni envoyé.";
+"Uses the Mac's camera to see when you close your eyes. Rest the cursor on something until the ring appears, then close your eyes until the ring fills: that's a click. Open them early to cancel.\n\nNormal blinks are too short to count, and blinks while the cursor is moving are ignored. Frames are analyzed on this Mac and never saved or sent. The camera is only on while this is turned on." = "Utilise la caméra du Mac pour voir quand vous fermez les yeux. Laissez le curseur immobile sur un élément jusqu’à ce que l’anneau apparaisse, puis fermez les yeux jusqu’à ce qu’il se remplisse : c’est un clic. Rouvrez-les avant pour annuler.\n\nLes clignements normaux sont trop courts pour compter, et ceux faits pendant que le curseur bouge sont ignorés. Les images sont analysées sur ce Mac et ne sont jamais enregistrées ni envoyées. La caméra n’est allumée que lorsque cette option est activée.";
+"How long to keep your eyes closed for a click. Natural blinks last about 0.1 to 0.4 seconds, so stay above that." = "Combien de temps garder les yeux fermés pour cliquer. Un clignement naturel dure environ 0,1 à 0,4 seconde, restez au-dessus.";
+"Camera" = "Caméra";
+"Camera off" = "Caméra éteinte";
+"Camera access needed" = "Accès à la caméra nécessaire";
+"Camera access denied" = "Accès à la caméra refusé";
+"No camera found" = "Aucune caméra trouvée";
+"Looking for your face" = "Recherche de votre visage";
+"Tracking your eyes" = "Suivi de vos yeux";
+"Wink to click" = "Clin d’œil pour cliquer";
+"Left wink clicks, right wink right-clicks." = "Clin d’œil gauche : clic ; clin d’œil droit : clic droit.";
+"Eye click" = "Clic des yeux";
+"Eyes closed for" = "Yeux fermés pendant";
+"Swap wink sides" = "Inverser les côtés du clin d’œil";
+"If a left wink acts as a right wink." = "Si un clin d’œil gauche agit comme un droit.";
+"Eyes" = "Yeux";
+"Left eye" = "Œil gauche";
+"Right eye" = "Œil droit";
+"Keep your eyes closed…" = "Gardez les yeux fermés…";
+"Eyes open" = "Yeux ouverts";
+"Closed" = "Fermé";
+"Open" = "Ouvert";
+"Long blink" = "Clignement long";
+"Left wink" = "Clin d’œil gauche";
+"Right wink" = "Clin d’œil droit";
+"ignored, rest on a spot first" = "ignoré, immobilisez d’abord le curseur";

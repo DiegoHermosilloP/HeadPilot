@@ -52,6 +52,14 @@ enum Help {
     static let reverse = """
         Flip a direction if it's backwards for you, e.g. turning right moves you left. This can differ between AirPods models.
         """
+    static let eyeClick = """
+        Uses the Mac's camera to see when you close your eyes. Rest the cursor on something until the ring appears, then close your eyes until the ring fills: that's a click. Open them early to cancel.
+
+        Normal blinks are too short to count, and blinks while the cursor is moving are ignored. Frames are analyzed on this Mac and never saved or sent. The camera is only on while this is turned on.
+        """
+    static let eyeBlinkTime = """
+        How long to keep your eyes closed for a click. Natural blinks last about 0.1 to 0.4 seconds, so stay above that.
+        """
     static let recording = """
         Saves every head-motion reading while you make some movements, for tuning sensitivity to how you move. While recording, gestures are shown but nothing is switched or clicked.
         """

@@ -21,6 +21,10 @@ final class LiveState: ObservableObject {
     static let tryItStep = 2
     @Published var launchAtLogin = false
     /// Recent peak turning / nodding speed (rad/s), slowly decaying, for the sensitivity scale.
+    @Published var eyeStatus = "Camera off"
+    @Published var eyeOpenness: (left: Double, right: Double) = (1, 1)
+    @Published var eyeProgress = 0.0
+    @Published var eyeFace = false
     @Published var peakTurnRate = 0.0
     @Published var peakNodRate = 0.0
 
@@ -51,6 +55,10 @@ final class LiveState: ObservableObject {
 
     static func openAccessibilitySettings() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
+    static func openCameraSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")!)
     }
 
     static func openMotionSettings() {

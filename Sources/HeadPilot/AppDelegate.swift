@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let mouseWatcher = MouseActivityWatcher()
     let recorder = MotionRecorder()
     let lockRing = LockRing()
+    let eyes = EyeClickController()
     var pointerWasEnabled = false
     var pointerEnabledAt: TimeInterval = 0
     /// Space / Return / Esc are grabbed system-wide only while the calibration target is up.
@@ -93,9 +94,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }.joined(separator: ", "))
 
         mouseWatcher.onRealMouseUse = { [weak self] in self?.realMouseUsed() }
+        eyes.onStatus = { [weak self] status in self?.live.eyeStatus = status.rawValue }
+        eyes.onReading = { [weak self] l, r, progress, face in
+            guard let self, self.settingsWindow?.isVisible == true,
+                  self.nav.section == .clicking || self.nav.section == .test else { return }
+            self.live.eyeOpenness = (l, r)
+            self.live.eyeProgress = progress
+            self.live.eyeFace = face
+        }
+        eyes.onClick = { [weak self] point, right, gesture in
+            guard let self else { return }
+            let text = right ? self.clicker.rightClick(at: point) : self.clicker.leftClick(at: point)
+            self.live.record("\(L(gesture)) → \(L(text))")
+            if self.settings.showFeedback { self.hud.show(text) }
+            if self.settings.playSounds { NSSound(named: "Tink")?.play() }
+        }
+        eyes.onIgnored = { [weak self] gesture in
+            self?.live.record("\(L(gesture)): \(L("ignored, rest on a spot first"))")
+        }
         pointer.onLockChange = { [weak self] p in
             guard let self else { return }
-            self.lockRing.show(at: self.settings.clickingEnabled && self.settings.pointerDwellLock ? p : nil)
+            // With eye click on, its own ring (which also shows progress) takes over.
+            let show = self.settings.clickingEnabled && self.settings.pointerDwellLock && !self.settings.eyeClickEnabled
+            self.lockRing.show(at: show ? p : nil)
         }
 
         updatePermissions()
@@ -129,6 +150,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pointer.lock.slack = settings.pointerLockSlack
             DebugLog.enabled = settings.diagnosticsEnabled
             for w in [settingsWindow, onboardingWindow] { w?.appearance = settings.appearance.nsAppearance }
+            eyes.detector.config.longBlinkMin = settings.eyeBlinkTime
+            eyes.detector.config.winksEnabled = settings.eyeWinks
+            eyes.swapWinkSides = settings.swapWinkSides
+            eyes.lock.dwell = settings.pointerDwell
+            eyes.lock.slack = settings.pointerLockSlack
+            updateEyeTracking()
             updateMotionStream()
             pointerEnabledChanged()
             updateIcon()
@@ -243,11 +270,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleRecording() {
         if recorder.isRecording {
             recorder.end()
+            eyes.stopRecording()
             live.recording = false
             hud.show(String(format: L("Recording saved (%d samples)"), recorder.sampleCount))
             DebugLog.log("recording saved  samples=\(recorder.sampleCount)")
         } else {
             recorder.begin()
+            if eyes.isRunning { eyes.startRecording() }
             live.recording = true
             hud.show("● Recording motion")
             DebugLog.log("recording started")
@@ -351,6 +380,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             motion.start()
         }
+    }
+
+    /// The camera only runs while eye click is on and HeadPilot isn't paused.
+    func updateEyeTracking() {
+        if settings.eyeClickEnabled && !settings.paused { eyes.start() } else { eyes.stop() }
     }
 
     func togglePause() {

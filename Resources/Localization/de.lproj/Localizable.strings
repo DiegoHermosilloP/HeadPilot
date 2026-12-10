@@ -269,3 +269,34 @@
 "%d out of 100" = "%d von 100";
 "Same as macOS" = "Wie macOS";
 "Appearance and language" = "Erscheinungsbild und Sprache";
+
+/* Eye click */
+"Eye click (camera)" = "Augenklick (Kamera)";
+"Close your eyes to click" = "Zum Klicken die Augen schließen";
+"Rest the cursor on something, then close your eyes for a moment. Uses the camera; nothing is recorded or sent." = "Lass den Zeiger auf etwas ruhen und schließ dann kurz die Augen. Nutzt die Kamera; nichts wird aufgezeichnet oder gesendet.";
+"Uses the Mac's camera to see when you close your eyes. Rest the cursor on something until the ring appears, then close your eyes until the ring fills: that's a click. Open them early to cancel.\n\nNormal blinks are too short to count, and blinks while the cursor is moving are ignored. Frames are analyzed on this Mac and never saved or sent. The camera is only on while this is turned on." = "Nutzt die Kamera des Mac, um zu sehen, wann du die Augen schließt. Lass den Zeiger auf etwas ruhen, bis der Ring erscheint, und schließ dann die Augen, bis er sich füllt: Das ist ein Klick. Öffne sie früher, um abzubrechen.\n\nNormales Blinzeln ist zu kurz, um zu zählen, und Blinzeln, während sich der Zeiger bewegt, wird ignoriert. Die Bilder werden auf diesem Mac ausgewertet und nie gespeichert oder gesendet. Die Kamera ist nur an, solange dies eingeschaltet ist.";
+"How long to keep your eyes closed for a click. Natural blinks last about 0.1 to 0.4 seconds, so stay above that." = "Wie lange du die Augen für einen Klick geschlossen hältst. Natürliches Blinzeln dauert etwa 0,1 bis 0,4 Sekunden, bleib also darüber.";
+"Camera" = "Kamera";
+"Camera off" = "Kamera aus";
+"Camera access needed" = "Kamerazugriff erforderlich";
+"Camera access denied" = "Kamerazugriff verweigert";
+"No camera found" = "Keine Kamera gefunden";
+"Looking for your face" = "Suche dein Gesicht";
+"Tracking your eyes" = "Verfolge deine Augen";
+"Wink to click" = "Zwinkern zum Klicken";
+"Left wink clicks, right wink right-clicks." = "Links zwinkern klickt, rechts zwinkern macht einen Rechtsklick.";
+"Eye click" = "Augenklick";
+"Eyes closed for" = "Augen geschlossen für";
+"Swap wink sides" = "Zwinkerseiten tauschen";
+"If a left wink acts as a right wink." = "Falls Links-Zwinkern wie Rechts-Zwinkern wirkt.";
+"Eyes" = "Augen";
+"Left eye" = "Linkes Auge";
+"Right eye" = "Rechtes Auge";
+"Keep your eyes closed…" = "Augen geschlossen halten …";
+"Eyes open" = "Augen offen";
+"Closed" = "Geschlossen";
+"Open" = "Offen";
+"Long blink" = "Langes Blinzeln";
+"Left wink" = "Links zwinkern";
+"Right wink" = "Rechts zwinkern";
+"ignored, rest on a spot first" = "ignoriert, lass den Zeiger erst ruhen";

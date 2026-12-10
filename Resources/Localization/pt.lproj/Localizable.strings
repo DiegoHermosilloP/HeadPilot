@@ -269,3 +269,34 @@
 "%d out of 100" = "%d de 100";
 "Same as macOS" = "Igual ao macOS";
 "Appearance and language" = "Aparência e idioma";
+
+/* Eye click */
+"Eye click (camera)" = "Clique com os olhos (câmera)";
+"Close your eyes to click" = "Feche os olhos para clicar";
+"Rest the cursor on something, then close your eyes for a moment. Uses the camera; nothing is recorded or sent." = "Deixe o cursor parado sobre algo e feche os olhos por um instante. Usa a câmera; nada é gravado nem enviado.";
+"Uses the Mac's camera to see when you close your eyes. Rest the cursor on something until the ring appears, then close your eyes until the ring fills: that's a click. Open them early to cancel.\n\nNormal blinks are too short to count, and blinks while the cursor is moving are ignored. Frames are analyzed on this Mac and never saved or sent. The camera is only on while this is turned on." = "Usa a câmera do Mac para ver quando você fecha os olhos. Deixe o cursor parado sobre algo até o anel aparecer e feche os olhos até ele se completar: isso é um clique. Abra antes para cancelar.\n\nPiscadas normais são curtas demais para contar, e piscadas enquanto o cursor se move são ignoradas. As imagens são analisadas neste Mac e nunca são salvas nem enviadas. A câmera só fica ligada enquanto isto estiver ativado.";
+"How long to keep your eyes closed for a click. Natural blinks last about 0.1 to 0.4 seconds, so stay above that." = "Quanto tempo manter os olhos fechados para clicar. Piscadas naturais duram de 0,1 a 0,4 segundo, então fique acima disso.";
+"Camera" = "Câmera";
+"Camera off" = "Câmera desligada";
+"Camera access needed" = "Acesso à câmera necessário";
+"Camera access denied" = "Acesso à câmera negado";
+"No camera found" = "Nenhuma câmera encontrada";
+"Looking for your face" = "Procurando seu rosto";
+"Tracking your eyes" = "Acompanhando seus olhos";
+"Wink to click" = "Piscar um olho para clicar";
+"Left wink clicks, right wink right-clicks." = "Piscada esquerda clica, piscada direita clica com o botão direito.";
+"Eye click" = "Clique com os olhos";
+"Eyes closed for" = "Olhos fechados por";
+"Swap wink sides" = "Trocar lados da piscada";
+"If a left wink acts as a right wink." = "Se uma piscada esquerda funcionar como direita.";
+"Eyes" = "Olhos";
+"Left eye" = "Olho esquerdo";
+"Right eye" = "Olho direito";
+"Keep your eyes closed…" = "Mantenha os olhos fechados…";
+"Eyes open" = "Olhos abertos";
+"Closed" = "Fechado";
+"Open" = "Aberto";
+"Long blink" = "Piscada longa";
+"Left wink" = "Piscada esquerda";
+"Right wink" = "Piscada direita";
+"ignored, rest on a spot first" = "ignorado, primeiro deixe o cursor parado";

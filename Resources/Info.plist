@@ -34,6 +34,8 @@
     <string>14.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>NSCameraUsageDescription</key>
+    <string>HeadPilot uses the camera only for Eye click, to see when you close your eyes. Frames stay on this Mac and are never saved or sent.</string>
     <key>NSMotionUsageDescription</key>
     <string>HeadPilot reads your AirPods head movements to switch windows and click hands-free.</string>
 </dict>

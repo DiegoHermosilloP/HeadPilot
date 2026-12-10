@@ -37,6 +37,11 @@ final class Settings: ObservableObject {
     @Published var showFeedback: Bool = false { didSet { save(showFeedback, "showFeedback") } }
     /// Writes movements, gestures and switching decisions to ~/Library/Logs/HeadPilot.log.
     @Published var diagnosticsEnabled: Bool = false { didSet { save(diagnosticsEnabled, "diagnosticsEnabled") } }
+    /// Eye click: rest the cursor, then close your eyes for `eyeBlinkTime` seconds (camera).
+    @Published var eyeClickEnabled: Bool = false { didSet { save(eyeClickEnabled, "eyeClickEnabled") } }
+    @Published var eyeWinks: Bool = false { didSet { save(eyeWinks, "eyeWinks") } }
+    @Published var eyeBlinkTime: Double = 0 { didSet { save(eyeBlinkTime, "eyeBlinkTime") } }
+    @Published var swapWinkSides: Bool = false { didSet { save(swapWinkSides, "swapWinkSides") } }
     /// System (follow macOS), Light or Dark, for HeadPilot's own windows.
     @Published var appearance: AppearanceMode = .system { didSet { save(appearance.rawValue, "appearance") } }
     @Published var playSounds: Bool = false { didSet { save(playSounds, "playSounds") } }
@@ -69,6 +74,10 @@ final class Settings: ObservableObject {
         "playSounds": false,
         "diagnosticsEnabled": false,
         "appearance": AppearanceMode.system.rawValue,
+        "eyeClickEnabled": false,
+        "eyeWinks": false,
+        "eyeBlinkTime": 0.5,
+        "swapWinkSides": false,
     ]
 
     /// True while values are being read from disk: don't write them straight back,
@@ -128,6 +137,10 @@ final class Settings: ObservableObject {
         showFeedback = d.bool(forKey: "showFeedback")
         playSounds = d.bool(forKey: "playSounds")
         diagnosticsEnabled = d.bool(forKey: "diagnosticsEnabled")
+        eyeClickEnabled = d.bool(forKey: "eyeClickEnabled")
+        eyeWinks = d.bool(forKey: "eyeWinks")
+        eyeBlinkTime = d.double(forKey: "eyeBlinkTime")
+        swapWinkSides = d.bool(forKey: "swapWinkSides")
         appearance = AppearanceMode(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
     }
 
